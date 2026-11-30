@@ -93,9 +93,11 @@ async function main() {
     await shoot(page, `${name}-cover`);
     await page.waitForTimeout(2600);
 
-    // Bottom bar: 6 equal slots, tap the middle of each.
+    // Bottom bar: 6 equal slots across the tab area. The gear owns a fixed
+    // 48px trailing slot, so computing midpoints against the full width put
+    // the Words tap on the gear — every -words shot was really Settings.
     for (let i = 0; i < VIEWS.length; i++) {
-      const x = (width * (i + 0.5)) / VIEWS.length;
+      const x = ((width - 48) * (i + 0.5)) / VIEWS.length;
       await page.mouse.click(x, height - 32);
       await page.waitForTimeout(600);
       await shoot(page, `${name}-${VIEWS[i]}`);
