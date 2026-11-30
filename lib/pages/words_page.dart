@@ -1,14 +1,22 @@
 import 'package:flutter/material.dart';
 
+import '../data/content.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-/// Page 70. "Words I learned" vocabulary log (4 columns x 13 rows).
+/// "Words I learned" vocabulary log — one of three pages of a 4-column
+/// table ([WordsView] swipes between them). Rows are global: page 0 holds
+/// rows 0–12, page 1 holds 13–25, page 2 holds 26–38, keyed `word:<row>:<col>`
+/// exactly as before — pagination is a view concern, so every existing key
+/// and backup keeps working and the growth is purely additive.
 class WordsPage extends StatelessWidget {
-  const WordsPage({super.key});
+  const WordsPage({super.key, required this.page});
 
   static const rows = 13;
   static const headers = ['الكلمة', 'Meaning', 'Where I heard it', 'Date'];
+
+  /// 0-based page within the three.
+  final int page;
 
   @override
   Widget build(BuildContext context) {
@@ -16,11 +24,11 @@ class WordsPage extends StatelessWidget {
       activeMonthIndex: null,
       tabsOpenMonthView: true,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const SectionHeader(
+        SectionHeader(
           titleEn: 'Words',
-          subEn: 'I LEARNED IN 2027',
+          subEn: 'I LEARNED IN 2027 · PAGE ${page + 1}',
           titleAr: 'كلماتي',
-          subAr: 'كلمات تعلّمتها',
+          subAr: 'كلمات تعلّمتها · الصفحة ${toArabicDigits(page + 1)}',
         ),
         const SizedBox(height: 16),
         Directionality(
@@ -63,7 +71,7 @@ class WordsPage extends StatelessWidget {
                           child: Container(
                             decoration: BoxDecoration(border: Border.all(color: C.line, width: .5)),
                             child: EditableBox(
-                              storeKey: 'word:$r:$c',
+                              storeKey: 'word:${page * rows + r}:$c',
                               maxLines: 2,
                               textDirection: c == 0 ? TextDirection.rtl : null,
                               style: c == 0 ? T.ar(15) : T.sans(11),
@@ -80,4 +88,21 @@ class WordsPage extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// Swipeable pages over the vocabulary table — NotesView's plain PageView
+/// pattern (no date dimension, so not PagedView).
+class WordsView extends StatelessWidget {
+  const WordsView({super.key});
+
+  static const pages = 3;
+
+  @override
+  Widget build(BuildContext context) => PageView.builder(
+        itemCount: pages,
+        itemBuilder: (_, i) => ColoredBox(
+          color: C.paper,
+          child: SingleChildScrollView(child: WordsPage(page: i)),
+        ),
+      );
 }

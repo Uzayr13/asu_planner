@@ -127,7 +127,7 @@ class _PlannerScreenState extends State<PlannerScreen>
       ViewMode.week => const WeekView(),
       ViewMode.day => const DayView(),
       ViewMode.notes => const NotesView(),
-      ViewMode.words => const _Scroll(child: WordsPage()),
+      ViewMode.words => const WordsView(),
     };
 
     return Stack(fit: StackFit.expand, children: [
