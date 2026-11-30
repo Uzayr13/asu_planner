@@ -10,7 +10,7 @@ digits.
   04.mp3  1-15 Feb         Cotton      (quṭn          / قُطْن)
   05.mp3  16-28 Feb        Mattress    (matraḥ        / مَطْرَح)
   06.mp3  1-15 Mar         Coffee      (qahwa         / قَهْوَة)
-  07.mp3  16-31 Mar        Sofa        (suffa         / وَصَفَة)
+  07.mp3  16-31 Mar        Sofa        (suffa         / صُفّة)
   08.mp3  1-15 Apr         Store       (makhāzin      / مَخازِن)
   09.mp3  16-30 Apr        Customs     (dīwān         / دِيوان)
   10.mp3  1-15 May         Tamarind    (tamr hindī    / تَمْر هِنْدِيّ)

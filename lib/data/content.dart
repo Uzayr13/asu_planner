@@ -125,7 +125,7 @@ final List<Word> words = <Word>[
     translit: 'suffa · raised platform or bench',
     fr: 'sofa',
     noteEn: 'From suffa, a raised platform or bench. It reached French through Turkish as sofa.',
-    ar: 'وَصَفَة',
+    ar: 'صُفّة',
   ),
   // April
   Word(

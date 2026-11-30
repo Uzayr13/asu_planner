@@ -87,6 +87,44 @@ void main() {
     }
   });
 
+  test('each word carries its Arabic form', () {
+    // Pinned rather than derived: the Sofa entry once read وَصَفَة
+    // ("description") while its transliteration and note described suffa
+    // (صُفّة, "raised platform or bench" — the Turkish sofa). This table is
+    // the committee's list; a wrong lemma or a silent edit must fail here.
+    const pairs = <String, String>{
+      'Market': 'سوق',
+      'Sugar': 'سُكَّر',
+      'Lemon': 'ليمون',
+      'Cotton': 'قُطْن',
+      'Mattress': 'مَطْرَح',
+      'Coffee': 'قَهْوَة',
+      'Sofa': 'صُفّة',
+      'Store': 'مَخازِن',
+      'Customs': 'دِيوان',
+      'Tamarind': 'تَمْر هِنْدِيّ',
+      'Gazelle': 'غَزال',
+      'Saffron': 'زَعْفَران',
+      'Alcohol': 'الكُحُل',
+      'Zero': 'صِفْر',
+      'Carat': 'قِيراط',
+      'Algebra': 'الجَبْر',
+      'Alchemy': 'الكِيمياء',
+      'Jasmine': 'ياسَمين',
+      'Giraffe': 'زَرافة',
+      'Orange': 'نارَنْج',
+      'Safari': 'سَفَر',
+      'Syrup': 'شَراب',
+      'Admiral': 'أمير',
+      'Ḍād': 'الضّاد',
+      'Arsenal': 'دار الصناعة',
+    };
+    expect(pairs.length, words.length, reason: 'the pin table covers all 25');
+    for (final w in words) {
+      expect(w.ar, pairs[w.en], reason: 'Arabic form of "${w.en}"');
+    }
+  });
+
   test('rangeLabel shows the year only where it differs from 2027', () {
     expect(words.first.rangeLabel, '18–31 Dec 2026',
         reason: 'the launch word is in 2026');
@@ -167,16 +205,16 @@ void main() {
       }
     });
 
-    test('the recordings on hand match their words', () {
-      // The twelve that already had audio sit on the first half of each month
-      // plus the launch slot's neighbours — i.e. every even slot from 2 up.
-      // This documents the mapping; the app itself cannot tell whether a file
-      // says the right word.
-      const present = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24];
-      for (final slot in present) {
-        final name = 'assets/audio/words/${slot.toString().padLeft(2, '0')}.mp3';
-        expect(File(name).existsSync(), isTrue,
-            reason: 'expected $name for ${words[slot - 1].en}');
+    test('every slot has a recording', () {
+      // All 25 slots were recorded in November 2026 (v0.2.62). Any playable
+      // extension counts — the loader tries mp3 first, then m4a/wav/ogg/aac.
+      const exts = ['mp3', 'm4a', 'wav', 'ogg', 'aac'];
+      for (var slot = 1; slot <= words.length; slot++) {
+        final nn = slot.toString().padLeft(2, '0');
+        final found =
+            exts.any((e) => File('assets/audio/words/$nn.$e').existsSync());
+        expect(found, isTrue,
+            reason: 'no recording for slot $nn (${words[slot - 1].en})');
       }
     });
   });
