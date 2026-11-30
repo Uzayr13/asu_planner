@@ -16,7 +16,7 @@ import 'backup/backup.dart';
 ///   habit:<monday>:0..6   habit dots (bool)
 ///   wk:<week>:p0..2       week priorities (text)
 ///   prio:<week>:0..2      week priority checkboxes (bool)
-///   note:<page>:<line>    notes pages, page 1..2, line 0..19
+///   note:<page>:<line>    notes pages, page 1..4, line 0..19
 ///   word:<row>:<col>      vocabulary table, 39 rows x 4 cols (3 pages of 13)
 ///
 /// Text and flags are stored in separate SharedPreferences buckets — reading

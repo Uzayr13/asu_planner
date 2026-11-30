@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-/// Pages 68-69. Ruled free-writing pages; each line is its own saved field.
+/// Ruled free-writing pages — four of them ([NotesView] swipes between);
+/// each line is its own saved field, keyed `note:<page>:<line>` 1-based.
 class NotesPage extends StatelessWidget {
   const NotesPage({super.key, required this.index});
   final int index; // 1-based
@@ -39,12 +40,15 @@ class NotesPage extends StatelessWidget {
   }
 }
 
-/// NOTES VIEW: swipe between note pages.
+/// NOTES VIEW: swipe between the note pages.
 class NotesView extends StatelessWidget {
   const NotesView({super.key});
+
+  static const pages = 4;
+
   @override
   Widget build(BuildContext context) => PageView.builder(
-        itemCount: 2,
+        itemCount: pages,
         itemBuilder: (_, i) => ColoredBox(
           color: C.paper,
           child: SingleChildScrollView(child: NotesPage(index: i + 1)),
