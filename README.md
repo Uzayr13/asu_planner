@@ -282,9 +282,6 @@ just after.
   ASU team proof-read the Arabic diacritics and notes in `lib/data/content.dart`.
 - **Eid-Ul-Fitr (10 Mar 2027) is provisional** (moon sighting) and the Arabic
   holiday names are drafts. Verify against the Gazette before release.
-- **Audio recordings:** 12 of 25 slots have audio. The rest need recording —
-  see `assets/audio/words/README.txt` for which. The slot number is the only
-  link between a recording and its word, so double-check it when adding one.
 - Page layouts follow the screenshots by eye; compare on a device and fine-tune spacing.
 - Not yet built (Phase 2): reminders, PDF export, streak counter, backup/sync.
 - **It is a 2027 planner.** `planYear` and the holiday table are hardcoded;

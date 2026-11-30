@@ -30,8 +30,9 @@ digits.
   24.mp3  1-15 Dec         Ḍād         (al-ḍād        / الضّاد)
   25.mp3  16-31 Dec        Arsenal     (dār aṣ-ṣināʿa / دار الصناعة)
 
-Recordings on hand: 02, 04, 06, 08, 10, 12, 14, 16, 18, 20, 22, 24 — the words
-that already had audio. The rest still need recording.
+Recordings on hand: all 25 slots, complete (November 2026). One file per slot,
+one extension per slot — the app tries mp3 first, so never leave a stale mp3
+next to a newer file of another extension: the old one wins silently.
 
 Provenance: the recordings are the ASU's own, made for this planner (confirmed
 12 Nov 2026). Nothing here was sourced from a third-party pronunciation site,
