@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/content.dart';
 import '../theme.dart';
+import '../widgets/arabic_keyboard.dart';
 import '../widgets/common.dart';
 
 /// "Words I learned" vocabulary log — one of three pages of a 4-column
@@ -9,14 +10,33 @@ import '../widgets/common.dart';
 /// rows 0–12, page 1 holds 13–25, page 2 holds 26–38, keyed `word:<row>:<col>`
 /// exactly as before — pagination is a view concern, so every existing key
 /// and backup keeps working and the growth is purely additive.
+///
+/// The الكلمة column is not a text field: it is a tap target for the in-app
+/// [ArabicKeyboard] (see [WordsView]) — the system keyboard must never open
+/// there. The other three columns are ordinary EditableBoxes.
 class WordsPage extends StatelessWidget {
-  const WordsPage({super.key, required this.page});
+  const WordsPage({
+    super.key,
+    required this.page,
+    this.onWordTap,
+    this.activeKey,
+    this.activeText,
+  });
 
   static const rows = 13;
   static const headers = ['الكلمة', 'Meaning', 'Where I heard it', 'Date'];
 
   /// 0-based page within the three.
   final int page;
+
+  /// Tap handler for the الكلمة cells: receives the store key, the current
+  /// text and the cell's context (for scrolling it into view). Null makes
+  /// the cells read-only, which is how the page behaves standalone.
+  final void Function(String key, String text, BuildContext context)? onWordTap;
+
+  /// The cell being typed into via [ArabicKeyboard], and its in-flight text.
+  final String? activeKey;
+  final String? activeText;
 
   @override
   Widget build(BuildContext context) {
@@ -70,13 +90,14 @@ class WordsPage extends StatelessWidget {
                         Expanded(
                           child: Container(
                             decoration: BoxDecoration(border: Border.all(color: C.line, width: .5)),
-                            child: EditableBox(
-                              storeKey: 'word:${page * rows + r}:$c',
-                              maxLines: 2,
-                              textDirection: c == 0 ? TextDirection.rtl : null,
-                              style: c == 0 ? T.ar(15) : T.sans(11),
-                              padding: const EdgeInsets.all(8),
-                            ),
+                            child: c == 0
+                                ? _wordCell(context, 'word:${page * rows + r}:$c')
+                                : EditableBox(
+                                    storeKey: 'word:${page * rows + r}:$c',
+                                    maxLines: 2,
+                                    style: T.sans(11),
+                                    padding: const EdgeInsets.all(8),
+                                  ),
                           ),
                         ),
                     ]),
@@ -88,21 +109,111 @@ class WordsPage extends StatelessWidget {
       ]),
     );
   }
+
+  /// A الكلمة cell: a tap target over the stored word, never a TextField —
+  /// tapping opens [ArabicKeyboard], so the system keyboard cannot appear.
+  Widget _wordCell(BuildContext context, String storeKey) {
+    final store = StoreScope.of(context);
+    final text = activeKey == storeKey ? activeText! : store.text(storeKey);
+    return InkWell(
+      key: ValueKey(storeKey),
+      onTap: onWordTap == null
+          ? null
+          : () => onWordTap!(storeKey, store.text(storeKey), context),
+      child: Container(
+        padding: const EdgeInsets.all(8),
+        alignment: Alignment.topRight,
+        child: Text(text,
+            textDirection: TextDirection.rtl,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: T.ar(15)),
+      ),
+    );
+  }
 }
 
 /// Swipeable pages over the vocabulary table — NotesView's plain PageView
-/// pattern (no date dimension, so not PagedView).
-class WordsView extends StatelessWidget {
+/// pattern (no date dimension, so not PagedView) — with the in-app Arabic
+/// keyboard for the الكلمة column layered on top.
+class WordsView extends StatefulWidget {
   const WordsView({super.key});
 
   static const pages = 3;
 
   @override
-  Widget build(BuildContext context) => PageView.builder(
-        itemCount: pages,
-        itemBuilder: (_, i) => ColoredBox(
-          color: C.paper,
-          child: SingleChildScrollView(child: WordsPage(page: i)),
+  State<WordsView> createState() => _WordsViewState();
+}
+
+class _WordsViewState extends State<WordsView> {
+  String? _activeKey;
+  String _draft = '';
+
+  /// In-flight text per cell. Store writes are async; tapping a cell again
+  /// before a write lands must not resurrect the stale value.
+  final _drafts = <String, String>{};
+
+  /// Writes are chained so rapid taps can never land out of order.
+  Future<void> _writes = Future.value();
+
+  void _close() {
+    if (_activeKey == null) return;
+    setState(() {
+      _activeKey = null;
+      _draft = '';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    return Column(children: [
+      Expanded(
+        child: Listener(
+          // Any pointer on the table closes the panel — including taps on
+          // other cells (their own handlers reopen as needed) and drags to
+          // scroll. The panel is a sibling below, so its keys are exempt.
+          onPointerDown: (_) => _close(),
+          child: PageView.builder(
+            itemCount: WordsView.pages,
+            onPageChanged: (_) => _close(),
+            itemBuilder: (_, i) => ColoredBox(
+              color: C.paper,
+              child: SingleChildScrollView(
+                child: WordsPage(
+                  page: i,
+                  activeKey: _activeKey,
+                  activeText: _draft,
+                  onWordTap: (key, text, cellContext) {
+                    setState(() {
+                      _activeKey = key;
+                      _draft = _drafts[key] ?? text;
+                    });
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (cellContext.mounted) {
+                        Scrollable.ensureVisible(cellContext);
+                      }
+                    });
+                  },
+                ),
+              ),
+            ),
+          ),
         ),
-      );
+      ),
+      // The panel takes its own row, not an overlay: cells can never hide
+      // under the keys, and the table simply scrolls in what remains.
+      if (_activeKey != null)
+        ArabicKeyboard(
+          value: _draft,
+          onChanged: (v) {
+            final key = _activeKey!;
+            _drafts[key] = v;
+            setState(() => _draft = v);
+            _writes = _writes.then((_) => store.setText(key, v));
+          },
+          onDone: _close,
+        ),
+    ]);
+  }
 }

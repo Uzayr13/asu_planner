@@ -18,8 +18,11 @@ void main() {
     SharedPreferences.setMockInitialValues({'ui:noticeSeen': true});
   });
 
-  Finder cell(String key) => find.byWidgetPredicate(
-      (w) => w is EditableBox && w.storeKey == key);
+  // Column 0 cells are keyed InkWells (Arabic keyboard targets); the rest
+  // are EditableBoxes carrying their store key.
+  Finder cell(String key) => find.byWidgetPredicate((w) =>
+      (w is EditableBox && w.storeKey == key) ||
+      (w.key == ValueKey(key)));
 
   testWidgets('three pages of thirteen rows, global keys', (tester) async {
     final store = await Store.open();
