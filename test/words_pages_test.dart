@@ -39,14 +39,20 @@ void main() {
     expect(cell('word:12:3'), findsOneWidget, reason: 'and ends at row 12');
     expect(cell('word:13:0'), findsNothing, reason: 'row 13 lives on page 2');
 
-    await tester.fling(find.byType(PageView), const Offset(-400, 0), 800);
-    await tester.pumpAndSettle();
+    // Drags start over the header: a drag beginning on a cell's text field
+    // is claimed by the field in widget tests and never pages the view.
+    Future<void> swipe() async {
+      await tester.timedDragFrom(const Offset(400, 100), const Offset(-400, 0),
+          const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+    }
+
+    await swipe();
     expect(cell('word:13:0'), findsOneWidget, reason: 'page 2 starts at 13');
     expect(cell('word:25:3'), findsOneWidget, reason: 'and ends at 25');
     expect(cell('word:0:0'), findsNothing);
 
-    await tester.fling(find.byType(PageView), const Offset(-400, 0), 800);
-    await tester.pumpAndSettle();
+    await swipe();
     expect(cell('word:26:0'), findsOneWidget, reason: 'page 3 starts at 26');
     expect(cell('word:38:3'), findsOneWidget, reason: 'and ends at 38');
     expect(cell('word:25:0'), findsNothing);
@@ -64,10 +70,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('PAGE 1'), findsOneWidget);
-    await tester.fling(find.byType(PageView), const Offset(-400, 0), 800);
+    await tester.timedDragFrom(const Offset(400, 100), const Offset(-400, 0),
+        const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
     expect(find.textContaining('PAGE 2'), findsOneWidget);
-    await tester.fling(find.byType(PageView), const Offset(400, 0), 800);
+    await tester.timedDragFrom(const Offset(400, 100), const Offset(400, 0),
+        const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
     expect(find.textContaining('PAGE 1'), findsOneWidget, reason: 'back to 1');
   });
@@ -85,9 +93,11 @@ void main() {
 
     await store.setText('word:0:0', 'سوق');
     await tester.pumpAndSettle();
-    await tester.fling(find.byType(PageView), const Offset(-400, 0), 800);
+    await tester.timedDragFrom(const Offset(400, 100), const Offset(-400, 0),
+        const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
-    await tester.fling(find.byType(PageView), const Offset(400, 0), 800);
+    await tester.timedDragFrom(const Offset(400, 100), const Offset(400, 0),
+        const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
     expect(store.text('word:0:0'), 'سوق', reason: 'keys are global — paging '

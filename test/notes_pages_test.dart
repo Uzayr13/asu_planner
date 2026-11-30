@@ -32,7 +32,12 @@ void main() {
     await store.setText('note:3:5', 'page three note');
 
     for (var i = 0; i < 3; i++) {
-      await tester.fling(find.byType(PageView), const Offset(-400, 0), 800);
+      // Drags must start outside the text fields: in widget tests a drag
+      // that begins on a TextField is claimed by the field and never
+      // reaches the PageView. Devices are not affected — there, swiping
+      // over note fields pages fine (as the week views show).
+      await tester.timedDragFrom(const Offset(400, 100), const Offset(-400, 0),
+          const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
     }
     expect(find.text('PAGE 4'), findsOneWidget, reason: 'four pages swipe');
