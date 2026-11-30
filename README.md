@@ -217,8 +217,9 @@ in the Month cell, the Week row and the Day page.
 
 16 days in `lib/data/holidays.dart`, from the Cabinet decision of 28 Aug 2026
 (15 holidays; Ganesh Chaturthi falls on a Sunday so Mon 6 Sep is also off).
-They show in red: tinted day cells with the name (Month/Week), red circles in the
-Year view, a list under each month, and a banner on the Day page.
+They show in red: tinted day cells (a marker on phone-width cells, the name
+beside the date where the cell is wide enough), red circles in the Year view,
+a list under each month, week rows, and a banner on the Day page.
 **Eid-Ul-Fitr (10 Mar) is provisional** (moon sighting) and is marked with `*`.
 Arabic holiday names are drafts for the ASU team to review. Verify the list
 against the Government Information Service / Gazette before release.

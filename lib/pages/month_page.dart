@@ -148,47 +148,111 @@ class _MonthPageState extends State<MonthPage> {
         ),
         padding: const EdgeInsets.all(5),
         child: inMonth
-            // ClipRect + OverflowBox: the row height is deliberately tight so
-            // the whole month fits the viewport, so a day carrying several
-            // holidays can have more content than the cell. Let the column
-            // size to its content and clip it, rather than asserting overflow.
-            ? ClipRect(
-                child: OverflowBox(
-                  minHeight: 0,
-                  maxHeight: double.infinity,
-                  alignment: Alignment.topLeft,
-                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    GestureDetector(
-                      onTap: () => AppScope.of(context).openDay(date),
-                      child: Container(
-                        width: 24,
-                        height: 24,
-                        alignment: Alignment.center,
-                        decoration: isEv
-                            ? const BoxDecoration(color: C.gold, shape: BoxShape.circle)
-                            : null,
-                        child: Text('$day',
-                            style: T.sans(14,
-                                color: isEv
-                                    ? Colors.white
-                                    : (isHol ? C.holiday : (weekend ? C.gold : C.navy)),
-                                w: FontWeight.w700)),
+            // LayoutBuilder sits outside the clip, so it sees the cell's real
+            // bounds (the row height is fixed so the whole month fits) and
+            // uses them to gate the label and bound the note — the note
+            // therefore always lands inside the clip and takes taps, where
+            // before a holiday's name pushed it out of view entirely.
+            // ClipRect + OverflowBox stay as the backstop: a filled
+            // multi-line note at large text scale must clip, not assert.
+            ? LayoutBuilder(builder: (context, c) {
+                // Labels beside the number need ~56pt of interior to be
+                // legible; at phone widths (≈30pt) they ellipsize to
+                // nothing, so the tint plus a marker dot carries the signal
+                // and the names live in the list under the month and the
+                // week rows, where there is room for them.
+                final wide = c.maxWidth >= 56;
+                const numberH = 24.0;
+                const gap = 3.0;
+                final noteH =
+                    (c.maxHeight - numberH - gap).clamp(14.0, double.infinity);
+                return ClipRect(
+                  child: OverflowBox(
+                    minWidth: 0,
+                    maxWidth: c.maxWidth,
+                    minHeight: 0,
+                    maxHeight: double.infinity,
+                    alignment: Alignment.topLeft,
+                    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        GestureDetector(
+                          onTap: () => AppScope.of(context).openDay(date),
+                          child: Container(
+                            width: 24,
+                            height: 24,
+                            alignment: Alignment.center,
+                            decoration: isEv
+                                ? const BoxDecoration(color: C.gold, shape: BoxShape.circle)
+                                : null,
+                            // The digit scales down inside the fixed box —
+                            // T.sans(14) overflows 24pt at accessibility
+                            // text scales.
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text('$day',
+                                  style: T.sans(14,
+                                      color: isEv
+                                          ? Colors.white
+                                          : (isHol ? C.holiday : (weekend ? C.gold : C.navy)),
+                                      w: FontWeight.w700)),
+                            ),
+                          ),
+                        ),
+                        if (isHol || isEv) ...[
+                          const SizedBox(width: 2),
+                          Expanded(
+                            child: wide ? _marks(hol, evs) : _markerDot(tint!),
+                          ),
+                        ],
+                      ]),
+                      const SizedBox(height: gap),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: noteH),
+                        child: EditableBox(
+                          storeKey: 'day:${dateKey(date)}',
+                          minLines: 1,
+                          maxLines: noteMax,
+                          style: T.sans(10),
+                          padding: const EdgeInsets.all(2),
+                        ),
                       ),
-                    ),
-                    for (final h in hol) DayMark(text: h.en, color: C.holiday),
-                    for (final e in evs) DayMark(text: e.en, color: C.gold),
-                    const SizedBox(height: 3),
-                    EditableBox(
-                      storeKey: 'day:${dateKey(date)}',
-                      minLines: 1,
-                      maxLines: noteMax,
-                      style: T.sans(10),
-                    ),
-                  ]),
-                ),
-              )
+                    ]),
+                  ),
+                );
+              })
             : null,
       ),
     );
   }
+
+  /// Holiday/event names beside the day number, capped at two ellipsized
+  /// lines so several marks can never push the note below the clip.
+  Widget _marks(List<Holiday> hol, List<PlannerEvent> evs) {
+    final parts = <(String, Color)>[
+      for (final h in hol) (h.en, C.holiday),
+      for (final e in evs) (e.en, C.gold),
+    ];
+    return Text.rich(
+      TextSpan(children: [
+        for (var i = 0; i < parts.length; i++) ...[
+          if (i > 0) const TextSpan(text: ' · '),
+          TextSpan(text: parts[i].$1, style: TextStyle(color: parts[i].$2)),
+        ],
+      ]),
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: T.sans(8.5, color: C.navy),
+    );
+  }
+
+  /// Where names do not fit: a small dot beside the number keeps the cell's
+  /// red/gold signal without pretending the text is readable at 30pt wide.
+  Widget _markerDot(Color color) => Padding(
+        padding: const EdgeInsets.only(top: 9),
+        child: Container(
+          width: 5,
+          height: 5,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+      );
 }
