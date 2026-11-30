@@ -19,7 +19,7 @@ class C {
 
 class T {
   /// Bundled families to fall back to for glyphs the primary font lacks.
-  /// Several strings mix Latin and Arabic ("TAP TO OPEN · اضغط للفتح"); Lato
+  /// Several strings mix Latin and Arabic ("PUBLIC HOLIDAY · عطلة رسمية"); Lato
   /// and Playfair have no Arabic glyphs, so without this those characters
   /// render as tofu boxes whenever the font CDN is unreachable.
   static const _fallback = ['NotoNaskhArabic', 'Amiri'];

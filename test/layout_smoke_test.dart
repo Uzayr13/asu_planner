@@ -60,10 +60,9 @@ void main() {
         await tester.pumpWidget(PlannerApp(store: store));
         await tester.pumpAndSettle();
 
-        // Cover is a full-screen tap target.
-        await tester.tap(find.byType(GestureDetector).first);
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: 'cover opened');
+        // The cover opens itself: the pumpAndSettle above runs the 2.4s
+        // intro (ticker-driven) to completion. No tap — tapping here would
+        // land on the Month tabs and shift the selected date.
 
         for (final label in viewLabels) {
           await tester.tap(find.text(label).first);

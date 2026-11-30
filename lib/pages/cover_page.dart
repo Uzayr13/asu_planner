@@ -77,16 +77,12 @@ class CoverPage extends StatelessWidget {
                 ),
               ),
               const Spacer(flex: 2),
-              // Hint and footer are chrome, not content: clamp their text
-              // scale so 2x accessibility text cannot outgrow the spacer
-              // layout on short viewports.
+              // Footer is chrome, not content: clamp its text scale so 2x
+              // accessibility text cannot outgrow the spacer layout on short
+              // viewports. (The tap hint is gone — the cover opens itself.)
               MediaQuery.withClampedTextScaling(
                 maxScaleFactor: 1.4,
                 child: Column(children: [
-                  Text('TAP TO OPEN · اضغط للفتح',
-                      style: T.sans(11,
-                          color: C.goldBright, w: FontWeight.w700, spacing: 2)),
-                  SizedBox(height: l.gapM),
                   Column(children: [
                     Text('اتحاد متحدثي اللغة العربية - موريشيوس',
                         textDirection: TextDirection.rtl,

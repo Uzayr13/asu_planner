@@ -21,14 +21,8 @@ class AppState extends ChangeNotifier {
         : DateTime(planYear, 1, 1);
   }
 
-  bool opened = false; // cover shown until tapped
   ViewMode view = ViewMode.month;
   late DateTime date;
-
-  void open() {
-    opened = true;
-    notifyListeners();
-  }
 
   void show(ViewMode v) {
     view = v;

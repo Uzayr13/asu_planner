@@ -71,24 +71,55 @@ class _PlannerAppState extends State<PlannerApp> {
       );
 }
 
-class PlannerScreen extends StatelessWidget {
+class PlannerScreen extends StatefulWidget {
   const PlannerScreen({super.key});
+
+  @override
+  State<PlannerScreen> createState() => _PlannerScreenState();
+}
+
+class _PlannerScreenState extends State<PlannerScreen>
+    with SingleTickerProviderStateMixin {
+  /// One ticker-driven timeline: the cover holds for 2s, then fades over the
+  /// last 400ms. Ticker-driven matters — `pumpAndSettle` fast-forwards
+  /// through frames, while a `Future.delayed` hold schedules none and would
+  /// strand the layout tests on the cover.
+  static const int _holdMs = 2000;
+  static const int _totalMs = 2400;
+
+  late final AnimationController _intro = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: _totalMs),
+  );
+  bool _introDone = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _intro.forward();
+    _intro.addStatusListener((status) {
+      if (status == AnimationStatus.completed && mounted && !_introDone) {
+        setState(() => _introDone = true);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _intro.dispose();
+    super.dispose();
+  }
+
+  /// Tap anywhere on the cover: skip the hold, run the fade now.
+  void _skipIntro() {
+    if (_intro.value < _holdMs / _totalMs) {
+      _intro.forward(from: _holdMs / _totalMs);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-
-    // Cover: tap anywhere to open the planner. The cover owns its own layout,
-    // including the tap hint — stacking it here at a fixed bottom offset made
-    // it collide with the footer on short viewports.
-    if (!app.opened) {
-      return Scaffold(
-        body: GestureDetector(
-          onTap: app.open,
-          child: const CoverPage(),
-        ),
-      );
-    }
 
     final Widget body = switch (app.view) {
       ViewMode.year => const _Scroll(child: YearPage()),
@@ -99,36 +130,59 @@ class PlannerScreen extends StatelessWidget {
       ViewMode.words => const _Scroll(child: WordsPage()),
     };
 
-    return _NoticeGate(
-      child: Scaffold(
-        backgroundColor: C.paper,
-        body: SafeArea(
-          bottom: false,
-          child: Column(children: [
-            // Absent unless a newer build is actually available, so the normal
-            // layout is untouched and the layout smoke tests see no change.
-            const UpdateBanner(),
-            Expanded(
-              child: Center(
-                child:
-                    ConstrainedBox(constraints: const BoxConstraints(maxWidth: 820), child: body),
+    return Stack(fit: StackFit.expand, children: [
+      // The planner is live from the first frame, so the cover fades onto
+      // the real thing beneath it — and the first-run notice can wait for
+      // the intro instead of popping over a still-fading cover.
+      _NoticeGate(
+        enabled: _introDone,
+        child: Scaffold(
+          backgroundColor: C.paper,
+          body: SafeArea(
+            bottom: false,
+            child: Column(children: [
+              // Absent unless a newer build is actually available, so the
+              // normal layout is untouched and the smoke tests see no change.
+              const UpdateBanner(),
+              Expanded(
+                child: Center(
+                  child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 820),
+                      child: body),
+                ),
               ),
-            ),
-          ]),
+            ]),
+          ),
+          bottomNavigationBar: const _ViewBar(),
         ),
-        bottomNavigationBar: const _ViewBar(),
       ),
-    );
+      if (!_introDone)
+        Positioned.fill(
+          child: FadeTransition(
+            opacity: Tween<double>(begin: 1, end: 0)
+                .chain(CurveTween(
+                    curve: const Interval(_holdMs / _totalMs, 1.0,
+                        curve: Curves.easeInOut)))
+                .animate(_intro),
+            child: GestureDetector(
+              onTap: _skipIntro,
+              child: const CoverPage(),
+            ),
+          ),
+        ),
+    ]);
   }
 }
 
-/// Fires the first-visit notice exactly once, after the first frame.
+/// Fires the first-visit notice exactly once, after the intro completes.
 ///
-/// The dialog needs a mounted context with a Navigator, so it cannot be shown
-/// from initState directly; the post-frame callback handles that. [_fired]
-/// stops rebuilds from stacking a second dialog before the first is dismissed.
+/// [enabled] flips when the cover's fade finishes: the dialog needs a
+/// mounted context with a Navigator, and it must not pop over the still
+/// fading cover. [_fired] stops rebuilds from stacking a second dialog
+/// before the first is dismissed.
 class _NoticeGate extends StatefulWidget {
-  const _NoticeGate({required this.child});
+  const _NoticeGate({required this.enabled, required this.child});
+  final bool enabled;
   final Widget child;
 
   @override
@@ -141,9 +195,24 @@ class _NoticeGateState extends State<_NoticeGate> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeFire());
+  }
+
+  @override
+  void didUpdateWidget(covariant _NoticeGate old) {
+    super.didUpdateWidget(old);
+    _maybeFire();
+  }
+
+  void _maybeFire() {
+    if (!widget.enabled || _fired || !mounted) return;
+    _fired = true;
+    // showDialog pushes a route: never during build (didUpdateWidget runs in
+    // the build phase) — wait for the frame, as the original post-frame
+    // trigger did. If the widget is gone by then, drop it: the notice's own
+    // `ui:noticeSeen` flag was never written, so it shows again next launch.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _fired) return;
-      _fired = true;
+      if (!mounted) return;
       WelcomeNotice.maybeShow(context);
     });
   }
@@ -193,7 +262,13 @@ class _ViewBar extends StatelessWidget {
                     // clamp it so the six tabs always fit the bar.
                     child: MediaQuery.withClampedTextScaling(
                       maxScaleFactor: 1.4,
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      // Keyed by the active view: the tab labels switch
+                      // colour (a paint-only style change), and a paint-only
+                      // change rebuilds the paragraph without a layout pass —
+                      // racing font-metric settling it trips Flutter's
+                      // debugSize assert. Remounting gives each colour a
+                      // fresh layout, which is what real devices want too.
+                      child: Column(key: ValueKey(app.view), mainAxisSize: MainAxisSize.min, children: [
                         Icon(icon,
                             size: 22, color: app.view == mode ? C.goldBright : Colors.white54),
                         const SizedBox(height: 2),

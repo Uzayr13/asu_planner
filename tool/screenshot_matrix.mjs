@@ -83,12 +83,15 @@ async function main() {
     // google_fonts fetches at runtime; Arabic renders as tofu until it lands,
     // which takes several seconds cold. Wait for the font set, then settle.
     await page.evaluate(() => document.fonts.ready).catch(() => {});
-    await page.waitForTimeout(4000);
+    // The cover holds ~2s from the first Flutter frame, then fades itself:
+    // catch it just after the view appears, then wait out the intro. No tap
+    // — opening is automatic now.
+    await page
+      .waitForSelector('flutter-view', { timeout: 20000 })
+      .catch(() => {});
+    await page.waitForTimeout(600);
     await shoot(page, `${name}-cover`);
-
-    // Cover is a full-screen tap target; centre always opens it.
-    await page.mouse.click(width / 2, height / 2);
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(2600);
 
     // Bottom bar: 6 equal slots, tap the middle of each.
     for (let i = 0; i < VIEWS.length; i++) {
