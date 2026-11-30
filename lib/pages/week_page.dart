@@ -27,6 +27,22 @@ class WeekView extends StatelessWidget {
       );
 }
 
+/// The date whose word this page shows.
+///
+/// The selected day when it falls in [index]'s week — words change mid-week,
+/// so the selection decides. Otherwise the week's Monday clamped into
+/// **coverage**, not plan year: week 1 spans 28 Dec 2026 – 3 Jan 2027, and
+/// its 2026 days must show the launch word Market, not January's Sugar.
+/// Self-heals even when a page change was dropped — the word always follows
+/// the page on screen.
+DateTime weekWordDate(int index, DateTime selected) {
+  final monday = weekMonday(index);
+  final sunday = DateTime(monday.year, monday.month, monday.day + 6);
+  if (!selected.isBefore(monday) && !selected.isAfter(sunday)) return selected;
+  if (inCoverage(monday)) return monday;
+  return monday.isBefore(coverageStart) ? coverageStart : coverageEnd;
+}
+
 class WeekPage extends StatelessWidget {
   const WeekPage({super.key, required this.index});
   final int index; // 0..52
@@ -64,7 +80,7 @@ class WeekPage extends StatelessWidget {
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: _Priorities(weekKey: key)),
             const SizedBox(width: 12),
-            Expanded(child: WordCard(date: AppScope.of(context).date, compact: true)),
+            Expanded(child: WordCard(date: weekWordDate(index, AppScope.of(context).date), compact: true)),
           ]),
         ),
         const SizedBox(height: 14),

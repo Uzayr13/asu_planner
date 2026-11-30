@@ -542,7 +542,7 @@ class PagedView extends StatefulWidget {
 
 class _PagedViewState extends State<PagedView> {
   PageController? _c;
-  int _busy = 0; // >0 while a programmatic animation is running
+  int _gen = 0; // marks the newest build; stale syncs must not run or heal
 
   @override
   void dispose() {
@@ -550,16 +550,29 @@ class _PagedViewState extends State<PagedView> {
     super.dispose();
   }
 
-  Future<void> _sync(int target) async {
+  /// Follow [target] with the pager, then heal the end state.
+  ///
+  /// A gesture can interrupt the animation, and Flutter's onPageChanged is
+  /// one-shot per page value — a dropped event is never redelivered. So the
+  /// finally block reconciles: when the dust settles the page and
+  /// AppState.date must agree. [gen] identifies this sync; a superseded one
+  /// must neither fight the animation that replaced it nor reconcile after
+  /// it. Loop-safe: onPage → indexOf round-trips to the settled page.
+  Future<void> _sync(int target, AppState app, int gen) async {
     final c = _c;
     if (c == null || !c.hasClients) return;
     if ((c.page ?? target.toDouble()).round() == target) return;
-    _busy++;
     try {
       await c.animateToPage(target,
           duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
     } finally {
-      _busy--;
+      if (mounted &&
+          gen == _gen &&
+          c.hasClients &&
+          c.page != null &&
+          c.page!.round() != widget.indexOf(app.date)) {
+        widget.onPage(app, c.page!.round());
+      }
     }
   }
 
@@ -568,13 +581,18 @@ class _PagedViewState extends State<PagedView> {
     final app = AppScope.of(context);
     final target = widget.indexOf(app.date).clamp(0, widget.count - 1);
     _c ??= PageController(initialPage: target);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _sync(target));
+    final gen = ++_gen;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // A newer build queued a fresher target; this one is stale.
+      if (!mounted || gen != _gen) return;
+      _sync(target, app, gen);
+    });
     return PageView.builder(
       controller: _c,
       itemCount: widget.count,
-      onPageChanged: (i) {
-        if (_busy == 0) widget.onPage(app, i);
-      },
+      // No busy-gate: the old `if (_busy == 0)` dropped page changes that
+      // arrived mid-animation, and one-shot events are never redelivered.
+      onPageChanged: (i) => widget.onPage(app, i),
       itemBuilder: (_, i) => ColoredBox(
         color: C.paper,
         child: SingleChildScrollView(child: widget.builder(i)),
