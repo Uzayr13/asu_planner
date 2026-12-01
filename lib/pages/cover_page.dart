@@ -20,7 +20,12 @@ class CoverPage extends StatelessWidget {
     final l = L.of(context);
 
     return SizedBox.expand(
-      child: Stack(children: [
+      // Material(transparency) gives the cover's texts a real DefaultTextStyle.
+      // Without it they sit outside every Material and inherit MaterialApp's
+      // debug style — a yellow double underline under every word.
+      child: Material(
+        type: MaterialType.transparency,
+        child: Stack(children: [
         Positioned.fill(child: CustomPaint(painter: _CoverPainter())),
         // Positioned.fill, not a bare SafeArea: a non-positioned Stack child
         // is sized to its intrinsic width and aligned topStart, which shoved
@@ -98,7 +103,8 @@ class CoverPage extends StatelessWidget {
             }),
           ),
         ),
-      ]),
+        ]),
+      ),
     );
   }
 }

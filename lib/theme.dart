@@ -24,25 +24,43 @@ class T {
   /// render as tofu boxes whenever the font CDN is unreachable.
   static const _fallback = ['NotoNaskhArabic', 'Amiri'];
 
+  /// Every helper opts out of text decoration explicitly. Text outside a
+  /// Material widget (the cover paints over its art as a Stack sibling of the
+  /// Scaffold) inherits MaterialApp's debug "error" style — a bright yellow
+  /// double underline — through the unset decoration fields. Setting
+  /// `decoration: none` here overrides that everywhere.
+  static const _noDeco = TextDecoration.none;
+
   /// English display serif (Playfair-style).
   static TextStyle serif(double size, {Color color = C.navy, FontWeight w = FontWeight.w700}) =>
-      GoogleFonts.playfairDisplay(fontSize: size, color: color, fontWeight: w)
+      GoogleFonts.playfairDisplay(
+              fontSize: size, color: color, fontWeight: w, decoration: _noDeco)
           .copyWith(fontFamilyFallback: _fallback);
 
   /// UI sans (Lato-style).
   static TextStyle sans(double size,
           {Color color = C.navy, FontWeight w = FontWeight.w400, double spacing = 0}) =>
       GoogleFonts.lato(
-              fontSize: size, color: color, fontWeight: w, letterSpacing: spacing)
+              fontSize: size,
+              color: color,
+              fontWeight: w,
+              letterSpacing: spacing,
+              decoration: _noDeco)
           .copyWith(fontFamilyFallback: _fallback);
 
   /// Arabic calligraphic display.
   static TextStyle arDisplay(double size, {Color color = C.gold}) =>
-      GoogleFonts.amiri(fontSize: size, color: color, fontWeight: FontWeight.w700, height: 1.2);
+      GoogleFonts.amiri(
+          fontSize: size,
+          color: color,
+          fontWeight: FontWeight.w700,
+          height: 1.2,
+          decoration: _noDeco);
 
   /// Arabic UI text.
   static TextStyle ar(double size, {Color color = C.navy, FontWeight w = FontWeight.w400}) =>
-      GoogleFonts.notoNaskhArabic(fontSize: size, color: color, fontWeight: w);
+      GoogleFonts.notoNaskhArabic(
+          fontSize: size, color: color, fontWeight: w, decoration: _noDeco);
 }
 
 ThemeData buildTheme() => ThemeData(
