@@ -71,16 +71,27 @@ is the only place it is proven. Each green run attaches the three artifacts
 (`web`, `android-apk`, `windows-zip`), downloadable from the run's Artifacts
 section for 90 days.
 
-### Hosting the web build privately
+### Hosting the web build
 
 The build is a static folder — `build/web` — that loads no third-party content,
 so it can go anywhere you control. The only outbound call is the update check
 to GitHub's API (see Security).
 
-**Hosting is moving to Cloudflare** — Cloudflare Pages, optionally gated with
-Cloudflare Access. GitHub Pages publishing has been removed and the site there
-is disabled: a `github.io` URL is public regardless of this repo being private,
-and the planner content is ASU's. Other options if Cloudflare changes:
+**The site lives at `https://yawmi.org`** — Cloudflare Pages behind the domain
+the committee directed (Dec 2026). GitHub Pages publishing has been removed and
+the site there is disabled: a `github.io` URL is public regardless of this repo
+being private, and the planner content is ASU's. The deploy runbook is build
+then direct upload:
+
+    sh tool/build_web.sh /
+    npx wrangler pages deploy build/web --project-name=yawmi --branch=main
+
+`web/_headers` and `web/robots.txt` ride along in every build: the headers pin
+the security policy (no framing, no MIME sniffing, and a content policy that
+allows the app itself plus the one GitHub call and nothing else — kept honest
+by `test/csp_headers_test.dart`).
+
+Other options if Cloudflare changes:
 
 - **Any static host behind auth** — nginx, Caddy or a NAS on a LAN or VPN.
   Serve `build/web` as the document root.
