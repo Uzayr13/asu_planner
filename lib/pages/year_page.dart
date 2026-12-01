@@ -73,7 +73,7 @@ class YearPage extends StatelessWidget {
         const SizedBox(height: 20),
         const HolidayList(),
         const SizedBox(height: 14),
-        _EventBanner(event: events.first),
+        _EventBanner(event: events.firstWhere((e) => e.date.year == planYear)),
         const SizedBox(height: 6),
         Text('Tap a month to open it. Red circles are public holidays; the gold circle is World Arabic Language Day.',
             style: T.sans(10, color: C.navy.withValues(alpha: .6))),

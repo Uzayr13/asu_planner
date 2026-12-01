@@ -125,7 +125,7 @@ class _MonthPageState extends State<MonthPage> {
         Text('Tap a date number to open that day. Tap a box to type in it.',
             style: T.sans(10, color: C.navy.withValues(alpha: .6))),
         SizedBox(height: l.gapM),
-        HolidayList(month: month),
+        HolidayList(month: month, year: widget.date.year),
         SizedBox(height: l.gapM),
       ]),
     );

@@ -1,21 +1,29 @@
 import 'package:flutter/material.dart';
 
+import '../data/calendar_math.dart';
 import '../data/content.dart';
 import '../data/holidays.dart';
 import '../theme.dart';
 
-/// Card listing public holidays (and ASU events) for one month, or the whole year.
+/// Card listing public holidays (and ASU events) for one month, or the whole
+/// year. [year] scopes both lists — the December 2026 month page shows 2026's
+/// entries, the December 2027 page 2027's.
 class HolidayList extends StatelessWidget {
-  const HolidayList({super.key, this.month, this.showEvents = true});
+  const HolidayList({super.key, this.month, this.year = planYear, this.showEvents = true});
   final int? month; // null = whole year
+  final int year;
   final bool showEvents;
 
   @override
   Widget build(BuildContext context) {
-    final hs = month == null ? holidays : holidaysInMonth(month!);
+    final hs =
+        month == null ? holidays.where((h) => h.year == year).toList() : holidaysInMonth(month!, year: year);
     final es = !showEvents
         ? <PlannerEvent>[]
-        : events.where((e) => month == null || e.date.month == month).toList();
+        : events
+            .where((e) =>
+                e.date.year == year && (month == null || e.date.month == month))
+            .toList();
     if (hs.isEmpty && es.isEmpty) return const SizedBox.shrink();
 
     // merge by date
@@ -37,7 +45,7 @@ class HolidayList extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Expanded(
-              child: Text(month == null ? 'PUBLIC HOLIDAYS 2027' : 'PUBLIC HOLIDAYS',
+              child: Text(month == null ? 'PUBLIC HOLIDAYS $year' : 'PUBLIC HOLIDAYS',
                   style: T.sans(10.5, color: C.holiday, w: FontWeight.w700, spacing: 2)),
             ),
             // Align keeps the Arabic on the right edge. Flexible alone made it

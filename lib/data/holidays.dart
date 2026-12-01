@@ -1,6 +1,7 @@
 import 'calendar_math.dart';
 
-/// Public holidays of Mauritius, 2027.
+/// Public holidays of Mauritius, 2027 — plus Christmas Day 2026 for the
+/// December 2026 month page.
 ///
 /// SOURCE: Cabinet decision of 28 August 2026 (as reported by mauritiusbiz.com
 /// and newsmoris.com; the two lists agree). The government's own page could not
@@ -10,15 +11,19 @@ import 'calendar_math.dart';
 /// Only Eid-Ul-Fitr is flagged `provisional`: the Cabinet list says its date is
 /// subject to moon sighting. To correct a date, edit it here.
 class Holiday {
-  const Holiday(this.month, this.day, this.en, this.ar, {this.provisional = false});
-  final int month, day;
+  const Holiday(this.month, this.day, this.en, this.ar,
+      {this.provisional = false, this.year = planYear});
+  final int year, month, day;
   final String en, ar;
   final bool provisional;
-  DateTime get date => DateTime(planYear, month, day);
+  DateTime get date => DateTime(year, month, day);
 }
 
 // Arabic names are draft translations for the ASU team to review.
 const holidays = <Holiday>[
+  // Christmas Day is an annual statutory holiday: the 2026 edition marks the
+  // December 2026 month page (the 2027 one is listed in its usual place).
+  Holiday(12, 25, 'Christmas Day', 'عيد الميلاد', year: 2026),
   Holiday(1, 1, 'New Year’s Day', 'رأس السنة الميلادية'),
   Holiday(1, 2, 'New Year Holiday', 'عطلة رأس السنة'),
   Holiday(1, 22, 'Thaipoosam Cavadee', 'عيد التايبوسام كافادي'),
@@ -39,10 +44,11 @@ const holidays = <Holiday>[
   Holiday(12, 25, 'Christmas Day', 'عيد الميلاد'),
 ];
 
-List<Holiday> holidaysOn(DateTime d) => d.year != planYear
-    ? const []
-    : holidays.where((h) => h.month == d.month && h.day == d.day).toList();
+List<Holiday> holidaysOn(DateTime d) => holidays
+    .where((h) => h.year == d.year && h.month == d.month && h.day == d.day)
+    .toList();
 
-List<Holiday> holidaysInMonth(int month) => holidays.where((h) => h.month == month).toList();
+List<Holiday> holidaysInMonth(int month, {int year = planYear}) =>
+    holidays.where((h) => h.year == year && h.month == month).toList();
 
 bool isHoliday(DateTime d) => holidaysOn(d).isNotEmpty;

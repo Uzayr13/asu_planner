@@ -182,7 +182,7 @@ lib/
   backup/backup.dart      pure-Dart JSON encode / decode / merge for notes
   backup/backup_io.dart   the thin file-picker edge
   data/content.dart       months, days, the 25-word schedule, ASU events
-  data/holidays.dart      Mauritius public holidays 2027
+  data/holidays.dart      Mauritius public holidays 2027 + Christmas 2026
   audio/word_audio.dart   "Hear now" playback (looks for recordings in assets/audio/words)
   widgets/holiday_widgets.dart  holiday list card + day labels
   data/calendar_math.dart Monday-first grid, 57 planner weeks (Dec 2026 - Dec 2027)
@@ -213,17 +213,20 @@ The selected date is shared: swiping in one view and switching to another opens
 the same date. The day note is stored once (`day:<date>`), so it shows identically
 in the Month cell, the Week row and the Day page.
 
-## Public holidays 2027
+## Public holidays
 
-16 days in `lib/data/holidays.dart`, from the Cabinet decision of 28 Aug 2026
-(15 holidays; Ganesh Chaturthi falls on a Sunday so Mon 6 Sep is also off).
+17 days in `lib/data/holidays.dart`: 16 in 2027 from the Cabinet decision of
+28 Aug 2026 (15 holidays; Ganesh Chaturthi falls on a Sunday so Mon 6 Sep is
+also off), plus Christmas Day 2026 on the December 2026 page (an annual
+statutory holiday).
 They show in red: tinted day cells (a marker on phone-width cells, the name
 beside the date where the cell is wide enough), red circles in the Year view,
 a list under each month, week rows, and a banner on the Day page.
 **Eid-Ul-Fitr (10 Mar) is provisional** (moon sighting) and is marked with `*`.
 Arabic holiday names are drafts for the ASU team to review. Verify the list
 against the Government Information Service / Gazette before release.
-World Arabic Language Day (18 Dec) is shown in gold as an ASU event, not a holiday.
+World Arabic Language Day (18 Dec, 2026 and 2027) is shown in gold as an ASU
+event, not a holiday.
 
 ## The word schedule
 

@@ -335,6 +335,8 @@ class PlannerEvent {
 /// ASU / language events (shown in gold).
 final events = <PlannerEvent>[
   PlannerEvent(DateTime(2027, 12, 18), 'World Arabic Language Day', 'اليوم العالمي للغة العربية'),
+  // The 2026 edition marks the December 2026 month page (the launch month).
+  PlannerEvent(DateTime(2026, 12, 18), 'World Arabic Language Day', 'اليوم العالمي للغة العربية'),
 ];
 
 const _arDigits = '٠١٢٣٤٥٦٧٨٩';
