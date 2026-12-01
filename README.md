@@ -86,11 +86,12 @@ then direct upload:
     sh tool/build_web.sh /
     npx wrangler pages deploy build/web --project-name=yawmi --branch=main
 
-`web/_headers` and `web/robots.txt` ride along in every build: the headers pin
-the security policy (no framing, no MIME sniffing, and a content policy that
-allows the app itself plus the one GitHub call and nothing else — kept honest
-by `test/csp_headers_test.dart`), and `robots.txt` tells every crawler to stay
-out — this is a tool people open from a QR code, not a site to index.
+`web/_headers`, `web/robots.txt` and `web/404.html` ride along in every build:
+the headers pin the security policy (no framing, no MIME sniffing, and a
+content policy that allows the app itself plus the one GitHub call and nothing
+else — kept honest by `test/csp_headers_test.dart`), `robots.txt` tells every
+crawler to stay out — this is a tool people open from a QR code, not a site to
+index — and the 404 page is a branded bilingual dead end with a way home.
 
 Other options if Cloudflare changes:
 

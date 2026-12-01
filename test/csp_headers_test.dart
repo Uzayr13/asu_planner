@@ -21,6 +21,17 @@ void main() {
     expect(File('web/robots.txt').readAsStringSync(), contains('Disallow: /'));
   });
 
+  test('the 404 page ships and stays self-contained', () {
+    final page = File('web/404.html');
+    expect(page.existsSync(), isTrue,
+        reason: 'a wrong path on the domain must show the branded page, '
+            "not the host's default 404");
+    final html = page.readAsStringSync();
+    expect(html, contains('href="/"'), reason: 'there must be a way home');
+    expect(RegExp(r'(src|href)="https?:').hasMatch(html), isFalse,
+        reason: 'the 404 obeys the app’s zero-external-requests rule');
+  });
+
   test('the deploy ships the security headers', () {
     expect(content, contains('X-Frame-Options: DENY'),
         reason: 'no other site may frame the planner (clickjacking)');
