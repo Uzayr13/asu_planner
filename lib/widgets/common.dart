@@ -245,8 +245,14 @@ class SectionHeader extends StatelessWidget {
                   child: Text(titleAr,
                       textDirection: TextDirection.rtl, style: T.arDisplay(size * .95)),
                 ),
-                if (subAr != null)
+                if (subAr != null) ...[
+                  // Arabic glyphs fill their line boxes edge to edge, so the
+                  // date line hugged the title with no visible air. Explicit
+                  // space matches the breathing room the English column gets
+                  // from its fonts' internal leading.
+                  const SizedBox(height: 6),
                   Text(subAr!, textDirection: TextDirection.rtl, style: T.ar(12, color: C.gold)),
+                ],
               ]),
             ),
           ),
