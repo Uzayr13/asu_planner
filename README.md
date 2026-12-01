@@ -233,8 +233,9 @@ event, not a holiday.
 
 ## The word schedule
 
-Twenty-five words on a semi-monthly schedule: one for the launch fortnight of
-18–31 Dec 2026, then two per calendar month through 2027. The Month view shows
+Twenty-five words on a semi-monthly schedule: one for the launch month of
+December 2026 (Market covers the whole month, so early testers see it in
+action from 1 Dec), then two per calendar month through 2027. The Month view shows
 both words of the month side by side at the top; Week and Day show whichever
 word covers the selected date.
 

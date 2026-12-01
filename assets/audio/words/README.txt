@@ -1,10 +1,10 @@
 Recordings for the word schedule, named by slot number in `lib/data/content.dart`.
 
-There are 25 slots: slot 1 is the launch word for 18-31 Dec 2026, then two per
+There are 25 slots: slot 1 is the launch word for 1-31 Dec 2026, then two per
 month through 2027. The file name is the slot number, zero-padded to two
 digits.
 
-  01.mp3  18-31 Dec 2026   Market      (sūq           / سوق)
+  01.mp3  1-31 Dec 2026    Market      (sūq           / سوق)
   02.mp3  1-15 Jan 2027    Sugar       (sukkar        / سُكَّر)
   03.mp3  16-31 Jan        Lemon       (laymūn        / ليمون)
   04.mp3  1-15 Feb         Cotton      (quṭn          / قُطْن)

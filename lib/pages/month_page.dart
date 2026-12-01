@@ -16,7 +16,7 @@ class MonthView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PagedView(
         // 13 pages: December 2026 (the launch month) plus January..December
-        // 2027. Without it the launch word of 18 Dec 2026 is unreachable.
+        // 2027. Without it the launch month of Dec 2026 is unreachable.
         count: 13,
         indexOf: monthPageIndexOf,
         onPage: (app, i) {

@@ -124,12 +124,14 @@ void main() {
   });
 
   testWidgets('weekWordDate clamps every result into coverage', (tester) async {
-    // Week 0 is Mon 30 Nov – Sun 6 Dec 2026, entirely before the word
-    // schedule: whatever is selected, the page shows the launch word.
-    expect(weekWordDate(0, DateTime(2027, 6, 15)), DateTime(2026, 12, 18));
+    // Week 0 is Mon 30 Nov – Sun 6 Dec 2026; an out-of-week selection clamps
+    // into the word range, so the page shows the launch word either way.
+    expect(weekWordDate(0, DateTime(2027, 6, 15)), DateTime(2026, 12, 1));
     expect(wordAt(weekWordDate(0, DateTime(2027, 6, 15)))!.en, 'Market');
-    expect(weekWordDate(0, DateTime(2026, 12, 2)), DateTime(2026, 12, 18),
-        reason: 'an in-week pre-coverage selection clamps too — never "Coming soon"');
+    expect(weekWordDate(0, DateTime(2026, 12, 2)), DateTime(2026, 12, 2),
+        reason: 'Market covers the whole month — an in-week December selection '
+            'resolves directly');
+    expect(wordAt(weekWordDate(0, DateTime(2026, 12, 2)))!.en, 'Market');
     // Week 1 (28 Dec – 3 Jan, page 4) still shows Market on its 2026 days
     // via the coverage clamp, not January's Sugar.
     expect(weekWordDate(4, DateTime(2027, 6, 15)), DateTime(2026, 12, 28));

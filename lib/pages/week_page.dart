@@ -31,11 +31,9 @@ class WeekView extends StatelessWidget {
 ///
 /// The selected day when it falls in [index]'s week — words change mid-week,
 /// so the selection decides. Otherwise the week's Monday. Either way the
-/// result is clamped into **coverage**, not the planner span: the December
-/// 2026 weeks predate the word schedule and show the launch word Market
-/// (never "Coming soon", whichever day is selected), and week 1 spans
-/// 28 Dec 2026 – 3 Jan 2027, whose 2026 days must show Market, not
-/// January's Sugar.
+/// result is clamped into **coverage**, the word schedule's range, so the
+/// card never falls outside a word: week 1 spans 28 Dec 2026 – 3 Jan 2027,
+/// and its 2026 days show the launch word Market, not January's Sugar.
 /// Self-heals even when a page change was dropped — the word always follows
 /// the page on screen.
 DateTime weekWordDate(int index, DateTime selected) {

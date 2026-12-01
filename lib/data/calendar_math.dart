@@ -6,15 +6,16 @@ const planYear = 2027;
 final yearStart = DateTime(planYear, 1, 1);
 final yearEnd = DateTime(planYear, 12, 31);
 
-/// The plan's coverage. The launch word starts on 18 December 2026 — the day of
-/// the presentation — and the vocabulary runs through the end of 2027. The
-/// calendar therefore spans one month further back than [planYear].
-final coverageStart = DateTime(2026, 12, 18);
+/// The plan's coverage — the word schedule's range. Market covers the whole
+/// launch month (1–31 Dec 2026; the presentation is 18 Dec), then the 2027
+/// words run through the end of the year. Every date the planner can show
+/// falls inside this, so a word is always in season.
+final coverageStart = DateTime(2026, 12, 1);
 final coverageEnd = DateTime(planYear, 12, 31);
 
 /// True when [d] falls inside the covered period.
 bool inCoverage(DateTime d) =>
-    !d.isBefore(DateTime(2026, 12, 18)) && !d.isAfter(coverageEnd);
+    !d.isBefore(coverageStart) && !d.isAfter(coverageEnd);
 
 /// Month page index: 0 = December 2026, 1..12 = January..December 2027.
 int monthPageIndexOf(DateTime d) => d.year == 2026 ? 0 : d.month;
@@ -25,8 +26,8 @@ DateTime monthPageDate(int index) =>
 
 /// The planner's reachable span: the December 2026 month page starts at 1 Dec
 /// 2026 and the calendar runs to the end of [planYear]. Week/day paging, row
-/// editability and date clamping all use this — one month wider than
-/// [inCoverage], which only governs the word schedule.
+/// editability and date clamping all use this. It matches [inCoverage]: every
+/// pageable day carries a word.
 final plannerStart = DateTime(2026, 12, 1);
 final plannerEnd = DateTime(planYear, 12, 31);
 

@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 /// Plays the recording for one of the scheduled words.
 ///
 /// Recordings are looked up by **slot index**, not month — the vocabulary runs
-/// 25 words from 18 Dec 2026, so `01.mp3` (the launch word) … `25.mp3`. See
+/// 25 words from 1 Dec 2026, so `01.mp3` (the launch word) … `25.mp3`. See
 /// `lib/data/content.dart` for what each slot contains.
 ///
 /// Extensions are probed in order; the first hit wins. If no file is there yet

@@ -14,16 +14,16 @@ void main() {
     expect(words.length, 25, reason: '1 launch word + 2 per month for 12 months');
   });
 
-  test('the launch word is 18–31 Dec 2026 and is first', () {
-    expect(wordIndexAt(d(2026, 12, 18)), 1);
-    expect(words.first.from, d(2026, 12, 18));
+  test('the launch word is 1–31 Dec 2026 and is first', () {
+    expect(wordIndexAt(d(2026, 12, 1)), 1);
+    expect(words.first.from, d(2026, 12, 1));
     expect(words.first.to, d(2026, 12, 31));
     expect(words.first.en, 'Market');
   });
 
   test('every range starts on a half-month boundary', () {
-    // 1st or 16th, except the launch word which starts on the 18th.
-    for (var i = 1; i < words.length; i++) {
+    // 1st or 16th.
+    for (var i = 0; i < words.length; i++) {
       expect([1, 16].contains(words[i].from.day), isTrue,
           reason: 'word ${i + 1} starts ${words[i].from}');
     }
@@ -52,7 +52,9 @@ void main() {
   });
 
   test('wordAt resolves every boundary correctly', () {
-    expect(wordAt(d(2026, 12, 17)), isNull, reason: 'before the launch');
+    expect(wordAt(d(2026, 12, 1))?.en, 'Market', reason: 'the launch month opens');
+    expect(wordAt(d(2026, 12, 17))?.en, 'Market',
+        reason: 'mid-month — Market covers the whole of December');
     expect(wordAt(d(2026, 12, 18))?.en, 'Market');
     expect(wordAt(d(2026, 12, 31))?.en, 'Market');
     expect(wordAt(d(2027, 1, 1))?.en, 'Sugar', reason: 'new year, new word');
@@ -73,7 +75,7 @@ void main() {
       expect(wordIndexAt(words[i].from), i + 1);
       expect(wordIndexAt(words[i].to), i + 1);
     }
-    expect(wordIndexAt(d(2026, 12, 17)), isNull);
+    expect(wordIndexAt(d(2026, 11, 30)), isNull);
     expect(wordIndexAt(d(2028, 1, 1)), isNull);
   });
 
@@ -126,7 +128,7 @@ void main() {
   });
 
   test('rangeLabel shows the year only where it differs from 2027', () {
-    expect(words.first.rangeLabel, '18–31 Dec 2026',
+    expect(words.first.rangeLabel, '1–31 Dec 2026',
         reason: 'the launch word is in 2026');
     expect(wordAt(d(2027, 1, 1))?.rangeLabel, '1–15 Jan');
     expect(wordAt(d(2027, 1, 16))?.rangeLabel, '16–31 Jan');
@@ -171,7 +173,8 @@ void main() {
     test('coverage brackets the launch word exactly', () {
       expect(coverageStart, words.first.from);
       expect(coverageEnd, words.last.to);
-      expect(inCoverage(DateTime(2026, 12, 17)), isFalse);
+      expect(inCoverage(DateTime(2026, 11, 30)), isFalse, reason: 'before the launch month');
+      expect(inCoverage(DateTime(2026, 12, 1)), isTrue, reason: 'the launch month opens');
       expect(inCoverage(DateTime(2026, 12, 18)), isTrue, reason: 'the launch day');
       expect(inCoverage(DateTime(2027, 12, 31)), isTrue);
       expect(inCoverage(DateTime(2028, 1, 1)), isFalse);

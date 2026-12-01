@@ -3,7 +3,7 @@ import 'calendar_math.dart' show planYear;
 /// Static, bundled content.
 ///
 /// The vocabulary runs on a semi-monthly schedule: one word for the launch
-/// fortnight of 18–31 Dec 2026, then two per calendar month through 2027 —
+/// month of December 2026, then two per calendar month through 2027 —
 /// 25 in total. Each word owns an inclusive date range; `wordAt` and
 /// `wordIndexAt` are the only things that reason about those ranges.
 class Word {
@@ -29,7 +29,7 @@ class Word {
   bool contains(DateTime d) => !d.isBefore(from) && !d.isAfter(to);
 
   /// "1–15 Jan", "16–31 Jan". The year appears only where it differs from
-  /// [planYear], so the launch word reads "18–31 Dec 2026".
+  /// [planYear], so the launch word reads "1–31 Dec 2026".
   String get rangeLabel {
     final month = monthsEn[from.month - 1].substring(0, 3);
     final span = '${from.day}–${to.day} $month';
@@ -50,7 +50,8 @@ const daysFullEn = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Sat
 const daysAr = ['الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
 
 /// The 25-word schedule, in order. Slot 1 is the launch word for the
-/// presentation on 18 December 2026; the rest are two per month through 2027.
+/// presentation on 18 December 2026, so it covers the whole launch month; the
+/// rest are two per month through 2027.
 ///
 /// Audio: `assets/audio/words/01.mp3` … `25.mp3`, numbered by position here.
 ///
@@ -60,9 +61,9 @@ const daysAr = ['الإثنين', 'الثلاثاء', 'الأربعاء', 'ال�
 /// `final` rather than `const` because `DateTime` is not const-constructible.
 /// Built once at startup.
 final List<Word> words = <Word>[
-  // 1 — launch fortnight, 18–31 Dec 2026
+  // 1 — launch month, 1–31 Dec 2026
   Word(
-    from: DateTime(2026, 12, 18),
+    from: DateTime(2026, 12, 1),
     to: DateTime(2026, 12, 31),
     en: 'Market',
     translit: 'sūq · market',
