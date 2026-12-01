@@ -4,24 +4,112 @@ import '../data/calendar_math.dart';
 import '../data/content.dart';
 import '../data/holidays.dart';
 import '../theme.dart';
+import '../widgets/arabic_keyboard.dart';
 import '../widgets/common.dart';
 
 /// DAY VIEW: swipe between the 396 days of Dec 2026 – Dec 2027.
-class DayView extends StatelessWidget {
+///
+/// Owns the in-app [ArabicKeyboard] for the "one Arabic word today" box —
+/// tapping the box opens the panel in its own row below the page (the Words
+/// view's pattern), so no field can hide under the keys and the system
+/// keyboard never appears there.
+class DayView extends StatefulWidget {
   const DayView({super.key});
 
   @override
-  Widget build(BuildContext context) => PagedView(
-        count: dayCount,
-        indexOf: dayIndex,
-        onPage: (app, i) => app.setDate(dayAt(i)),
-        builder: (i) => DayPage(date: dayAt(i)),
-      );
+  State<DayView> createState() => _DayViewState();
+}
+
+class _DayViewState extends State<DayView> {
+  String? _activeKey;
+  String _draft = '';
+
+  /// In-flight text per key. Store writes are async; retapping the box before
+  /// a write lands must not resurrect the stale value.
+  final _drafts = <String, String>{};
+
+  /// Writes are chained so rapid keystrokes can never land out of order.
+  Future<void> _writes = Future.value();
+
+  void _close() {
+    if (_activeKey == null) return;
+    setState(() {
+      _activeKey = null;
+      _draft = '';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    return Column(children: [
+      Expanded(
+        child: Listener(
+          // Any pointer on the page closes the panel — taps on the word box
+          // reopen it via their own handler. The panel is a sibling below, so
+          // its keys are exempt.
+          onPointerDown: (_) => _close(),
+          child: PagedView(
+            count: dayCount,
+            indexOf: dayIndex,
+            onPage: (app, i) {
+              _close();
+              app.setDate(dayAt(i));
+            },
+            builder: (i) => DayPage(
+              date: dayAt(i),
+              activeKey: _activeKey,
+              activeText: _draft,
+              onWordTap: (key, text, cellContext) {
+                setState(() {
+                  _activeKey = key;
+                  _draft = _drafts[key] ?? text;
+                });
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (cellContext.mounted) {
+                    Scrollable.ensureVisible(cellContext);
+                  }
+                });
+              },
+            ),
+          ),
+        ),
+      ),
+      // The panel takes its own row, not an overlay: the box can never hide
+      // under the keys, and the page simply scrolls in what remains.
+      if (_activeKey != null)
+        ArabicKeyboard(
+          value: _draft,
+          onChanged: (v) {
+            final key = _activeKey!;
+            _drafts[key] = v;
+            setState(() => _draft = v);
+            _writes = _writes.then((_) => store.setText(key, v));
+          },
+          onDone: _close,
+        ),
+    ]);
+  }
 }
 
 class DayPage extends StatelessWidget {
-  const DayPage({super.key, required this.date});
+  const DayPage({
+    super.key,
+    required this.date,
+    this.onWordTap,
+    this.activeKey,
+    this.activeText,
+  });
   final DateTime date;
+
+  /// Tap handler for the word box: receives the store key, the current text
+  /// and the box's context (for scrolling it into view). Null makes the box
+  /// read-only, which is how the page behaves standalone.
+  final void Function(String key, String text, BuildContext context)? onWordTap;
+
+  /// The box being typed into via [ArabicKeyboard], and its in-flight text.
+  final String? activeKey;
+  final String? activeText;
 
   static const firstHour = 6;
   static const lastHour = 21;
@@ -166,14 +254,7 @@ class DayPage extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(children: [
-              Expanded(
-                child: EditableBox(
-                  storeKey: 'dv:$k:word',
-                  textDirection: TextDirection.rtl,
-                  style: T.ar(18),
-                  padding: const EdgeInsets.all(8),
-                ),
-              ),
+              Expanded(child: _wordCell(context)),
               const SizedBox(width: 12),
               HabitDot(storeKey: habitKey(date), label: '✓', size: 34),
             ]),
@@ -182,6 +263,29 @@ class DayPage extends StatelessWidget {
         const SizedBox(height: 18),
         WordCard(date: date, compact: true),
       ]),
+    );
+  }
+
+  /// The word box: a tap target for the in-app [ArabicKeyboard], never a
+  /// TextField — the system keyboard must never appear there. Same store key
+  /// as before (`dv:<date>:word`), so anything typed earlier keeps its text.
+  Widget _wordCell(BuildContext context) {
+    final key = 'dv:${dateKey(date)}:word';
+    final store = StoreScope.of(context);
+    final text = activeKey == key ? activeText! : store.text(key);
+    return InkWell(
+      key: ValueKey(key),
+      onTap: onWordTap == null ? null : () => onWordTap!(key, store.text(key), context),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 40),
+        padding: const EdgeInsets.all(8),
+        alignment: Alignment.centerRight,
+        child: Text(text,
+            textDirection: TextDirection.rtl,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: T.ar(18)),
+      ),
     );
   }
 }
