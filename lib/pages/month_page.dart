@@ -83,6 +83,9 @@ class _MonthPageState extends State<MonthPage> {
           titleAr: monthsAr[month - 1],
           subAr: toArabicDigits(year),
         ),
+        // Clear the header's dotted rule — without this the words band sat
+        // flush against it.
+        SizedBox(height: l.gapM),
         // Both words of the month, at the top, side by side. Measured so the
         // grid can give back exactly the height it takes.
         KeyedSubtree(key: _bandKey, child: MonthWordsBand(month: month, year: year)),

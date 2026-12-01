@@ -7,6 +7,7 @@ import 'package:asu_planner/pages/month_page.dart';
 import 'package:asu_planner/store.dart';
 import 'package:asu_planner/theme.dart';
 import 'package:asu_planner/widgets/common.dart';
+import 'package:asu_planner/widgets/month_words_band.dart';
 
 /// The month cell must keep its note field on holiday days.
 ///
@@ -154,5 +155,14 @@ void main() {
     final d = todayDecoration(tester);
     expect(d.color, C.gold, reason: 'the event fill stays');
     expect((d.border! as Border).top.color, C.navy, reason: 'and the ring reads over it');
+  });
+
+  testWidgets('the words band clears the header rule', (tester) async {
+    await pumpMay(tester, 1.0);
+    final gap = tester.getTopLeft(find.byType(MonthWordsBand)).dy -
+        tester.getBottomLeft(find.byType(SectionHeader)).dy;
+    expect(gap, greaterThanOrEqualTo(8),
+        reason: 'the band sat flush against the dotted rule; it must clear it '
+            '(got $gap)');
   });
 }
