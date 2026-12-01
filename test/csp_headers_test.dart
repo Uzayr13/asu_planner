@@ -49,6 +49,10 @@ void main() {
 
     expect(csp, contains("default-src 'self'"));
     expect(csp, contains("frame-ancestors 'none'"));
+    expect(csp, contains("'wasm-unsafe-eval'"),
+        reason: 'CanvasKit is WebAssembly: without permission to compile it '
+            'the deployed app renders nothing (a CompileError in the console '
+            'and a blank page)');
     expect(csp.contains('*'), isFalse,
         reason: 'no wildcard origins — the policy is an allowlist, not a sieve');
 
