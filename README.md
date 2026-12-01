@@ -216,7 +216,9 @@ navy ring in the Month grid wherever it is visible. The day note is stored once
 (`day:<date>`), so it shows identically in the Month cell, the Week row and the
 Day page. The Day page's "one Arabic word today" box types through the built-in
 Arabic keyboard — the same one the Words page's الكلمة column uses — so it works
-even on devices with no Arabic system keyboard; tap the box to type.
+even on devices with no Arabic system keyboard; tap the box to type. The ✓
+beside it and the week strip's dots are one tracker: ticking either side ticks
+the other for that day.
 
 ## Public holidays
 
