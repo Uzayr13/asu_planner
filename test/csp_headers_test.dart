@@ -4,14 +4,22 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:asu_planner/update_check_io.dart';
 
-/// `web/_headers` rides along in every deploy and pins the site's security
-/// policy. The critical line is the Content-Security-Policy: it must allow
-/// exactly the app itself and its one known outbound call — the update check
-/// to GitHub's releases API — and nothing else. If the update-check URL ever
-/// moves, this test fails until the policy is updated too, and any accidental
-/// extra origin in `connect-src` fails it as well.
+/// `web/_headers` and `web/robots.txt` ride along in every deploy and pin the
+/// site's public posture. The critical line in `_headers` is the
+/// Content-Security-Policy: it must allow exactly the app itself and its one
+/// known outbound call — the update check to GitHub's releases API — and
+/// nothing else. If the update-check URL ever moves, this test fails until
+/// the policy is updated too, and any accidental extra origin in
+/// `connect-src` fails it as well.
 void main() {
   final content = File('web/_headers').readAsStringSync();
+
+  test('robots.txt asks every bot to stay out', () {
+    // ASU's planner is not a public site to be indexed or scraped: it is a
+    // tool people open from a QR code. Well-behaved crawlers obey this;
+    // stubborn bots need Cloudflare's Bot Fight Mode on top (user-owned).
+    expect(File('web/robots.txt').readAsStringSync(), contains('Disallow: /'));
+  });
 
   test('the deploy ships the security headers', () {
     expect(content, contains('X-Frame-Options: DENY'),

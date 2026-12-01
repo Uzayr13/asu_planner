@@ -89,7 +89,8 @@ then direct upload:
 `web/_headers` and `web/robots.txt` ride along in every build: the headers pin
 the security policy (no framing, no MIME sniffing, and a content policy that
 allows the app itself plus the one GitHub call and nothing else — kept honest
-by `test/csp_headers_test.dart`).
+by `test/csp_headers_test.dart`), and `robots.txt` tells every crawler to stay
+out — this is a tool people open from a QR code, not a site to index.
 
 Other options if Cloudflare changes:
 
