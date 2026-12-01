@@ -6,7 +6,7 @@ import '../data/holidays.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-/// DAY VIEW: swipe between the 365 days of 2027.
+/// DAY VIEW: swipe between the 396 days of Dec 2026 – Dec 2027.
 class DayView extends StatelessWidget {
   const DayView({super.key});
 
@@ -62,9 +62,9 @@ class DayPage extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SectionHeader(
           titleEn: daysFullEn[di],
-          subEn: '${date.day} ${monthsEn[date.month - 1].toUpperCase()} $planYear',
+          subEn: '${date.day} ${monthsEn[date.month - 1].toUpperCase()} ${date.year}',
           titleAr: daysAr[di],
-          subAr: '${toArabicDigits(date.day)} ${monthsAr[date.month - 1]} ${toArabicDigits(planYear)}',
+          subAr: '${toArabicDigits(date.day)} ${monthsAr[date.month - 1]} ${toArabicDigits(date.year)}',
           titleSize: 36,
         ),
         if (hol.isNotEmpty || evs.isNotEmpty) ...[

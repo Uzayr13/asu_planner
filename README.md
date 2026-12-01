@@ -185,7 +185,7 @@ lib/
   data/holidays.dart      Mauritius public holidays 2027
   audio/word_audio.dart   "Hear now" playback (looks for recordings in assets/audio/words)
   widgets/holiday_widgets.dart  holiday list card + day labels
-  data/calendar_math.dart Monday-first grid, ISO weeks, 53 planner weeks
+  data/calendar_math.dart Monday-first grid, 57 planner weeks (Dec 2026 - Dec 2027)
   widgets/common.dart     tabs, footer, headers, EditableBox, WordCard
   pages/                  cover, year, month, week, day, notes, words, settings, welcome notice
 
@@ -201,13 +201,13 @@ tool/
   screenshot_matrix.mjs   screenshots every view at ten viewport sizes
 ```
 
-## Views (2027 only)
+## Views (Dec 2026 - Dec 2027)
 
 | View | Swipe through | Tap to go deeper |
 |---|---|---|
-| Month | 12 months | date number -> Day view |
-| Week | 53 weeks (Week 1 = 28 Dec 2026 - 3 Jan 2027, days outside 2027 greyed) | day name -> Day view |
-| Day | 365 days | - |
+| Month | 13 months (Dec 2026 - Dec 2027) | date number -> Day view |
+| Week | 57 weeks (Week 1 = 28 Dec 2026 - 3 Jan 2027; the four December lead-in weeks read 49-52; days outside 1 Dec 2026 - 31 Dec 2027 greyed) | day name -> Day view |
+| Day | 396 days (1 Dec 2026 - 31 Dec 2027) | - |
 
 The selected date is shared: swiping in one view and switching to another opens
 the same date. The day note is stored once (`day:<date>`), so it shows identically
@@ -286,7 +286,7 @@ just after.
 - Page layouts follow the screenshots by eye; compare on a device and fine-tune spacing.
 - Not yet built (Phase 2): reminders, PDF export, streak counter, backup/sync.
 - **It is a 2027 planner.** `planYear` and the holiday table are hardcoded;
-  2028 needs new data and a re-check of the 53-week maths.
+  2028 needs new data and a re-check of the 57-week maths.
 - **No app lock — by decision.** The committee considered a PIN lock and
   decided against it (12 Nov 2026); device access is the trust boundary.
   Revisit only if the committee reopens it.

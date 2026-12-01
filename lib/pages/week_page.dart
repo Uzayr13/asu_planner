@@ -8,7 +8,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/holiday_widgets.dart';
 
-/// WEEK VIEW: swipe between the 53 weeks of 2027.
+/// WEEK VIEW: swipe between the 57 week pages (Dec 2026 – Dec 2027).
 class WeekView extends StatelessWidget {
   const WeekView({super.key});
 
@@ -18,9 +18,9 @@ class WeekView extends StatelessWidget {
         indexOf: weekIndex,
         onPage: (app, i) {
           final monday = weekMonday(i);
-          // keep same weekday if possible, never leave 2027
+          // keep same weekday if possible, never leave the planner span
           var d = DateTime(monday.year, monday.month, monday.day + (app.date.weekday - 1));
-          if (!inPlanYear(d)) d = d.year < planYear ? yearStart : yearEnd;
+          if (!inPlannerSpan(d)) d = d.isBefore(plannerStart) ? plannerStart : plannerEnd;
           app.setDate(d);
         },
         builder: (i) => WeekPage(index: i),
@@ -30,39 +30,46 @@ class WeekView extends StatelessWidget {
 /// The date whose word this page shows.
 ///
 /// The selected day when it falls in [index]'s week — words change mid-week,
-/// so the selection decides. Otherwise the week's Monday clamped into
-/// **coverage**, not plan year: week 1 spans 28 Dec 2026 – 3 Jan 2027, and
-/// its 2026 days must show the launch word Market, not January's Sugar.
+/// so the selection decides. Otherwise the week's Monday. Either way the
+/// result is clamped into **coverage**, not the planner span: the December
+/// 2026 weeks predate the word schedule and show the launch word Market
+/// (never "Coming soon", whichever day is selected), and week 1 spans
+/// 28 Dec 2026 – 3 Jan 2027, whose 2026 days must show Market, not
+/// January's Sugar.
 /// Self-heals even when a page change was dropped — the word always follows
 /// the page on screen.
 DateTime weekWordDate(int index, DateTime selected) {
   final monday = weekMonday(index);
   final sunday = DateTime(monday.year, monday.month, monday.day + 6);
-  if (!selected.isBefore(monday) && !selected.isAfter(sunday)) return selected;
-  if (inCoverage(monday)) return monday;
-  return monday.isBefore(coverageStart) ? coverageStart : coverageEnd;
+  final d = (!selected.isBefore(monday) && !selected.isAfter(sunday)) ? selected : monday;
+  return inCoverage(d) ? d : (d.isBefore(coverageStart) ? coverageStart : coverageEnd);
 }
 
 class WeekPage extends StatelessWidget {
   const WeekPage({super.key, required this.index});
-  final int index; // 0..52
+  final int index; // 0..56
 
   @override
   Widget build(BuildContext context) {
     final monday = weekMonday(index);
     final sunday = DateTime(monday.year, monday.month, monday.day + 6);
-    // Clip the header range to 2027
-    final first = monday.year < planYear ? yearStart : monday;
-    final last = sunday.year > planYear ? yearEnd : sunday;
+    // Clip the header range to the planner span
+    final first = monday.isBefore(plannerStart) ? plannerStart : monday;
+    final last = sunday.isAfter(plannerEnd) ? plannerEnd : sunday;
     final key = dateKey(monday);
-    final n = index + 1;
+    final n = weekNumber(index);
 
-    String rangeEn(DateTime a, DateTime b) =>
-        '${a.day} ${monthsEn[a.month - 1].substring(0, 3).toUpperCase()} - '
-        '${b.day} ${monthsEn[b.month - 1].substring(0, 3).toUpperCase()} $planYear';
-    String rangeAr(DateTime a, DateTime b) =>
-        '${toArabicDigits(a.day)} ${monthsAr[a.month - 1]} - '
-        '${toArabicDigits(b.day)} ${monthsAr[b.month - 1]} ${toArabicDigits(planYear)}';
+    String one(DateTime d) =>
+        '${d.day} ${monthsEn[d.month - 1].substring(0, 3).toUpperCase()}';
+    String rangeEn(DateTime a, DateTime b) => a.year == b.year
+        ? '${one(a)} - ${one(b)} ${a.year}'
+        : '${one(a)} ${a.year} - ${one(b)} ${b.year}';
+    String rangeAr(DateTime a, DateTime b) {
+      String oneAr(DateTime d) => '${toArabicDigits(d.day)} ${monthsAr[d.month - 1]}';
+      return a.year == b.year
+          ? '${oneAr(a)} - ${oneAr(b)} ${toArabicDigits(a.year)}'
+          : '${oneAr(a)} ${toArabicDigits(a.year)} - ${oneAr(b)} ${toArabicDigits(b.year)}';
+    }
 
     return PlannerPage(
       activeMonthIndex: monthPageIndexOf(first),
@@ -180,7 +187,7 @@ class _DayRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final active = inPlanYear(date);
+    final active = inPlannerSpan(date);
     final weekend = index >= 5;
     final hol = active ? holidaysOn(date) : const <Holiday>[];
     final evs = active ? eventsOn(date) : const <PlannerEvent>[];
