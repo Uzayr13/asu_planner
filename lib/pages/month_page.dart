@@ -135,6 +135,7 @@ class _MonthPageState extends State<MonthPage> {
     final inMonth = day >= 1 && day <= total;
     final weekend = col >= 5;
     final date = DateTime(widget.date.year, widget.date.month, day);
+    final isToday = date == AppScope.of(context).today;
     final hol = inMonth ? holidaysOn(date) : const <Holiday>[];
     final evs = inMonth ? eventsOn(date) : const <PlannerEvent>[];
     final isHol = hol.isNotEmpty;
@@ -178,12 +179,25 @@ class _MonthPageState extends State<MonthPage> {
                         GestureDetector(
                           onTap: () => AppScope.of(context).openDay(date),
                           child: Container(
+                            key: isToday ? const ValueKey('today-chip') : null,
                             width: 24,
                             height: 24,
                             alignment: Alignment.center,
-                            decoration: isEv
-                                ? const BoxDecoration(color: C.gold, shape: BoxShape.circle)
-                                : null,
+                            // Today wears a navy ring — the only palette
+                            // colour never used as a fill in the grid, so it
+                            // reads over the event gold fill and the holiday
+                            // red digit alike. Fixed 24x24 box: no overflow
+                            // at any text scale.
+                            decoration: isToday
+                                ? BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: isEv ? C.gold : null,
+                                    border: Border.all(color: C.navy, width: 1.5),
+                                  )
+                                : isEv
+                                    ? const BoxDecoration(
+                                        color: C.gold, shape: BoxShape.circle)
+                                    : null,
                             // The digit scales down inside the fixed box —
                             // T.sans(14) overflows 24pt at accessibility
                             // text scales.

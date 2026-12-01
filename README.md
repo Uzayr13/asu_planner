@@ -211,7 +211,8 @@ tool/
 
 The selected date is shared: swiping in one view and switching to another opens
 the same date. The app opens on today (clamped to the planner span); switching
-tabs after that keeps whatever date you browsed to. The day note is stored once
+tabs after that keeps whatever date you browsed to. Today's date number wears a
+navy ring in the Month grid wherever it is visible. The day note is stored once
 (`day:<date>`), so it shows identically in the Month cell, the Week row and the
 Day page.
 

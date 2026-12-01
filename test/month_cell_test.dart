@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:asu_planner/pages/month_page.dart';
 import 'package:asu_planner/store.dart';
+import 'package:asu_planner/theme.dart';
 import 'package:asu_planner/widgets/common.dart';
 
 /// The month cell must keep its note field on holiday days.
@@ -105,5 +106,53 @@ void main() {
             'under the month carries it instead');
     expect(find.text('Labour Day'), findsOneWidget,
         reason: 'and the list does show it');
+  });
+
+  BoxDecoration todayDecoration(WidgetTester tester) {
+    final chip = tester.widget<Container>(find.byKey(const ValueKey('today-chip')));
+    return chip.decoration! as BoxDecoration;
+  }
+
+  testWidgets('today wears a navy ring — even on a holiday', (tester) async {
+    // 1 May 2027 is Labour Day: ring + red digit + holiday tint coexist.
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final store = await Store.open();
+    await tester.pumpWidget(StoreScope(
+      store: store,
+      child: AppScope(
+        app: AppState(now: DateTime(2027, 5, 1)),
+        child: const MaterialApp(home: Scaffold(body: MonthView())),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('today-chip')), findsOneWidget,
+        reason: 'exactly one cell is today — 2 May carries no ring');
+    final d = todayDecoration(tester);
+    expect((d.border! as Border).top.color, C.navy);
+    expect((d.border! as Border).top.width, 1.5);
+    expect(d.color, isNull, reason: 'non-event today: ring only, no fill');
+  });
+
+  testWidgets('the ring coexists with the event gold fill', (tester) async {
+    // 18 Dec 2026 is World Arabic Language Day: gold circle + navy ring.
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final store = await Store.open();
+    await tester.pumpWidget(StoreScope(
+      store: store,
+      child: AppScope(
+        app: AppState(now: DateTime(2026, 12, 18)),
+        child: const MaterialApp(home: Scaffold(body: MonthView())),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final d = todayDecoration(tester);
+    expect(d.color, C.gold, reason: 'the event fill stays');
+    expect((d.border! as Border).top.color, C.navy, reason: 'and the ring reads over it');
   });
 }
