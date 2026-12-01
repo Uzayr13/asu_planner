@@ -10,18 +10,26 @@ import '../theme.dart';
 enum ViewMode { year, month, week, day, notes, words }
 
 /// App-wide navigation state: which view is showing and which date is selected.
+///
+/// The app opens on [today] (one-time; tests inject the clock via [now]) and
+/// tab switches keep whatever date the user browsed to — `show()` never moves
+/// the date.
 class AppState extends ChangeNotifier {
-  AppState() {
-    final now = DateTime.now();
-    // Open on today whenever the plan covers it — on 18 December 2026 that is
-    // the launch day and the launch word is what you should see. Outside
-    // coverage, open at the start of the plan.
-    date = inCoverage(now)
-        ? DateTime(now.year, now.month, now.day)
-        : DateTime(planYear, 1, 1);
+  AppState({DateTime? now}) {
+    final n = now ?? DateTime.now();
+    // Open on today wherever the planner can show it — the December 2026
+    // month page reaches back to 1 Dec 2026 and the calendar runs to the end
+    // of 2027. Outside that span, land on the nearest edge.
+    today = DateTime(n.year, n.month, n.day);
+    date = inPlannerSpan(today)
+        ? today
+        : (today.isBefore(plannerStart) ? plannerStart : plannerEnd);
   }
 
   ViewMode view = ViewMode.month;
+
+  /// The (normalized) day the app was opened — what the month view highlights.
+  late final DateTime today;
   late DateTime date;
 
   void show(ViewMode v) {
