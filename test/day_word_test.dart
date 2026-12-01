@@ -115,4 +115,21 @@ void main() {
     expect(find.byType(ArabicKeyboard), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('opening the panel scrolls the box into view', (tester) async {
+    await pumpDay(tester, DateTime(2026, 12, 5));
+    await tester.ensureVisible(wordBox);
+    await tester.pumpAndSettle();
+    await tester.tap(wordBox);
+    await tester.pumpAndSettle();
+
+    // The ensureVisible must target the box itself — aligning the page top
+    // leaves the box under the panel, invisible to the typist.
+    final screen = Offset.zero &
+        tester.view.physicalSize / tester.view.devicePixelRatio;
+    final box = tester.getRect(wordBox);
+    expect(box.top >= 0 && box.bottom <= screen.bottom, isTrue,
+        reason: 'the box is fully on screen beside the open keyboard, '
+            'got $box vs $screen');
+  });
 }

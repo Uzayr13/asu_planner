@@ -273,18 +273,23 @@ class DayPage extends StatelessWidget {
     final key = 'dv:${dateKey(date)}:word';
     final store = StoreScope.of(context);
     final text = activeKey == key ? activeText! : store.text(key);
-    return InkWell(
-      key: ValueKey(key),
-      onTap: onWordTap == null ? null : () => onWordTap!(key, store.text(key), context),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 40),
-        padding: const EdgeInsets.all(8),
-        alignment: Alignment.centerRight,
-        child: Text(text,
-            textDirection: TextDirection.rtl,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: T.ar(18)),
+    // Builder gives the box its own context: the panel's ensureVisible must
+    // scroll the box into view, not the whole page (the page context would
+    // align the page top and leave the box under the panel).
+    return Builder(
+      builder: (cellContext) => InkWell(
+        key: ValueKey(key),
+        onTap: onWordTap == null ? null : () => onWordTap!(key, store.text(key), cellContext),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 40),
+          padding: const EdgeInsets.all(8),
+          alignment: Alignment.centerRight,
+          child: Text(text,
+              textDirection: TextDirection.rtl,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: T.ar(18)),
+        ),
       ),
     );
   }
