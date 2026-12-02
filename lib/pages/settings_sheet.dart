@@ -72,12 +72,18 @@ class SettingsSheet extends StatelessWidget {
                       child: Text('Settings',
                           style: T.sans(18, w: FontWeight.w700)),
                     ),
+                    // Align puts the Arabic back on the right edge — without
+                    // it the Flexible slot starts mid-row and the text floats
+                    // in the middle (the same fix SectionHeader needed).
                     Flexible(
-                      child: Text('الإعدادات',
-                          textDirection: TextDirection.rtl,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: T.ar(15)),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: Text('الإعدادات',
+                            textDirection: TextDirection.rtl,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: T.ar(15)),
+                      ),
                     ),
                   ],
                 ),
