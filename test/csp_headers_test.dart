@@ -56,10 +56,13 @@ void main() {
         reason: 'CanvasKit is WebAssembly: without permission to compile it '
             'the deployed app renders nothing (a CompileError in the console '
             'and a blank page)');
-    expect(csp.contains("'unsafe-inline'"), isFalse,
-        reason: 'the splash script/style and the 404 styles are external '
-            'files — no inline code remains, so the policy needs no inline '
-            'exception (security audit finding 6)');
+    final script = RegExp(r"script-src\s+([^;]+)").firstMatch(csp)?.group(1) ?? '';
+    expect(script.contains("'unsafe-inline'"), isFalse,
+        reason: 'no inline scripts — the splash script is an external file. '
+            '(style-src keeps \'unsafe-inline\': the Flutter engine needs it '
+            'for its hidden text-editing element, and every fetch directive '
+            'being \'self\' means a style could neither load nor exfiltrate '
+            'anything.)');
     expect(csp.contains('*'), isFalse,
         reason: 'no wildcard origins — the policy is an allowlist, not a sieve');
 

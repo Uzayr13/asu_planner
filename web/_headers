@@ -4,4 +4,11 @@
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   Strict-Transport-Security: max-age=2592000
-  Content-Security-Policy: default-src 'self'; connect-src 'self' https://api.github.com; media-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; font-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
+  #
+  # style-src keeps 'unsafe-inline' deliberately: the Flutter engine positions
+  # its hidden text-editing element with inline styles, and without the token
+  # typed characters never reach the app (verified live). It is a safe
+  # exception here — every fetch directive is 'self', so an injected style
+  # could neither load a file nor exfiltrate anything. script-src has no
+  # inline exception: the splash script is an external file.
+  Content-Security-Policy: default-src 'self'; connect-src 'self' https://api.github.com; media-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; font-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
