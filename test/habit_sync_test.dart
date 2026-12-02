@@ -18,6 +18,29 @@ void main() {
     SharedPreferences.setMockInitialValues({'ui:noticeSeen': true});
   });
 
+  testWidgets('the day checkbox draws a real tick, not a missing glyph',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final store = await Store.open();
+    await tester.pumpWidget(StoreScope(
+      store: store,
+      child: AppScope(
+        app: AppState(),
+        child: const MaterialApp(home: Scaffold(body: DayView())),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    // The '✓' character is in none of the bundled fonts — the canvas paints
+    // the missing glyph as a little box (reported as a question mark). The
+    // tick must be a real icon.
+    expect(find.byIcon(Icons.check), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the day ✓ ticks the same flag the week strip shows',
       (tester) async {
     tester.view.physicalSize = const Size(320, 568);

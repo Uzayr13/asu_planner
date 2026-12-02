@@ -499,10 +499,21 @@ class HearButton extends StatelessWidget {
 }
 
 /// Round M/T/W… toggle used by the "one Arabic word a day" tracker.
+///
+/// Either [label] (the week strip's day letters) or [icon] (the day page's
+/// tick). The tick is an icon, not a '✓' character: no bundled font carries
+/// U+2713, and the canvas renders missing glyphs as little boxes.
 class HabitDot extends StatelessWidget {
-  const HabitDot({super.key, required this.storeKey, required this.label, this.size = 30});
+  const HabitDot({
+    super.key,
+    required this.storeKey,
+    this.label,
+    this.icon,
+    this.size = 30,
+  }) : assert(label != null || icon != null);
   final String storeKey;
-  final String label;
+  final String? label;
+  final IconData? icon;
   final double size;
 
   @override
@@ -520,8 +531,14 @@ class HabitDot extends StatelessWidget {
           color: on ? C.gold : null,
           border: Border.all(color: C.gold, width: 1.5),
         ),
-        child: Text(label,
-            style: T.sans(10, color: on ? Colors.white : C.gold.withValues(alpha: .8), w: FontWeight.w700)),
+        child: icon != null
+            ? Icon(icon,
+                size: size * .55,
+                color: on ? Colors.white : C.gold.withValues(alpha: .8))
+            : Text(label!,
+                style: T.sans(10,
+                    color: on ? Colors.white : C.gold.withValues(alpha: .8),
+                    w: FontWeight.w700)),
       ),
     );
   }

@@ -256,7 +256,9 @@ class DayPage extends StatelessWidget {
             child: Row(children: [
               Expanded(child: _wordCell(context)),
               const SizedBox(width: 12),
-              HabitDot(storeKey: habitKey(date), label: '✓', size: 34),
+              // A real tick icon: no bundled font has '✓' and the canvas
+              // renders the missing glyph as a little box.
+              HabitDot(storeKey: habitKey(date), icon: Icons.check, size: 34),
             ]),
           ),
         ),
