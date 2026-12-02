@@ -37,6 +37,9 @@ void main() {
         reason: 'no other site may frame the planner (clickjacking)');
     expect(content, contains('X-Content-Type-Options: nosniff'),
         reason: 'the browser must never guess a file into a script');
+    expect(content, contains('Strict-Transport-Security: max-age=2592000'),
+        reason: 'HSTS keeps visitors on HTTPS (audit finding 3); start at 30 '
+            'days and raise once the domain is settled');
     expect(content, contains('Content-Security-Policy:'),
         reason: 'the content policy is the real enforcement');
   });

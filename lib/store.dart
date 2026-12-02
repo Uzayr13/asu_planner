@@ -26,22 +26,50 @@ class Store extends ChangeNotifier {
   Store._(this._p);
   final SharedPreferences _p;
 
+  /// Test seam: build a Store over a specific backend (e.g. one that throws
+  /// the way a full disk does).
+  @visibleForTesting
+  Store.withPrefs(this._p);
+
   static Future<Store> open() async => Store._(await SharedPreferences.getInstance());
+
+  /// Invoked at most once when a write fails (storage quota, full disk).
+  /// Writes never throw at their call sites: a failed save is reported here,
+  /// not lost in an unhandled async error while the user keeps typing.
+  /// Wired in `PlannerScreen` to a one-time banner.
+  void Function(Object error)? onWriteError;
+  bool _writeErrorReported = false;
+
+  void _reportWriteError(Object error) {
+    if (_writeErrorReported) return;
+    _writeErrorReported = true;
+    onWriteError?.call(error);
+  }
 
   String text(String key) => _p.getString(key) ?? '';
   bool flag(String key) => _p.getBool(key) ?? false;
 
   Future<void> setText(String key, String v) async {
-    if (v.isEmpty) {
-      await _p.remove(key);
-    } else {
-      await _p.setString(key, v);
+    try {
+      if (v.isEmpty) {
+        await _p.remove(key);
+      } else {
+        await _p.setString(key, v);
+      }
+    } catch (e) {
+      _reportWriteError(e);
+      return;
     }
     notifyListeners();
   }
 
   Future<void> setFlag(String key, bool v) async {
-    await _p.setBool(key, v);
+    try {
+      await _p.setBool(key, v);
+    } catch (e) {
+      _reportWriteError(e);
+      return;
+    }
     notifyListeners();
   }
 
@@ -86,20 +114,33 @@ class Store extends ChangeNotifier {
   Future<void> applyAll(Map<String, Object> values, {bool exact = false}) async {
     for (final entry in values.entries) {
       final v = entry.value;
-      if (v is bool) {
-        await _p.setBool(entry.key, v);
-      } else if (v is String) {
-        if (v.isEmpty) {
-          await _p.remove(entry.key);
-        } else {
-          await _p.setString(entry.key, v);
+      try {
+        if (v is bool) {
+          await _p.setBool(entry.key, v);
+        } else if (v is String) {
+          if (v.isEmpty) {
+            await _p.remove(entry.key);
+          } else {
+            await _p.setString(entry.key, v);
+          }
         }
+      } catch (e) {
+        // Keep going: on a full disk the rest fail too, but stopping the
+        // merge mid-way is worse than a partial one — the pre-import
+        // snapshot is the undo either way.
+        _reportWriteError(e);
       }
     }
     if (exact) {
       for (final key in _p.getKeys().toList()) {
         if (key.startsWith(kBackupKeyPrefix)) continue;
-        if (!values.containsKey(key)) await _p.remove(key);
+        if (!values.containsKey(key)) {
+          try {
+            await _p.remove(key);
+          } catch (e) {
+            _reportWriteError(e);
+          }
+        }
       }
     }
     notifyListeners();

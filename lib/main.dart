@@ -102,6 +102,23 @@ class _PlannerScreenState extends State<PlannerScreen>
         setState(() => _introDone = true);
       }
     });
+    // Storage failures (quota, full disk) surface once as a banner. Writes
+    // report instead of throwing — and a user whose notes cannot save must
+    // be told to export a backup; silent loss is the one failure this app
+    // cannot have (security audit, finding 1).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      StoreScope.of(context).onWriteError = (_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(const SnackBar(
+            content: Text('Storage is full — export a backup from Settings · '
+                'التخزين ممتلئ — احفظ نسخة احتياطية من الإعدادات'),
+            duration: Duration(seconds: 6),
+          ));
+      };
+    });
   }
 
   @override

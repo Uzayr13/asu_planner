@@ -15,6 +15,13 @@
 
 _flutter.loader.load();
 
+// Ask the browser to exempt this origin from storage eviction (Safari's
+// ~7-day sweep, pressure eviction elsewhere). Best effort, ignored when
+// unsupported — the backup export is the real safety net either way.
+if (navigator.storage && navigator.storage.persist) {
+  navigator.storage.persist().catch(() => {});
+}
+
 if ('serviceWorker' in navigator) {
   // Registered after load rather than at parse time so it cannot compete with
   // the engine for bandwidth during boot.
