@@ -52,3 +52,7 @@ shots/
 
 # tool/ node deps (screenshot tooling)
 tool/node_modules/
+
+# Tool state — never commit
+.wrangler/
+graphify-out/
