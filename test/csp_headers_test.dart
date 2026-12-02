@@ -56,6 +56,10 @@ void main() {
         reason: 'CanvasKit is WebAssembly: without permission to compile it '
             'the deployed app renders nothing (a CompileError in the console '
             'and a blank page)');
+    expect(csp.contains("'unsafe-inline'"), isFalse,
+        reason: 'the splash script/style and the 404 styles are external '
+            'files — no inline code remains, so the policy needs no inline '
+            'exception (security audit finding 6)');
     expect(csp.contains('*'), isFalse,
         reason: 'no wildcard origins — the policy is an allowlist, not a sieve');
 

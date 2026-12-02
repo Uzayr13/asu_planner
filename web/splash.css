@@ -1,0 +1,37 @@
+/* Instant splash: paints on the very first frame while main.dart.js loads.
+   External file (not <style>) so the CSP can stay free of 'unsafe-inline'. */
+#splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  /* Matches the icon's own navy ground so the mark blends into the
+     background rather than sitting on a visible square. */
+  background: #12223F;
+  transition: opacity 0.45s ease;
+}
+#splash.gone {
+  opacity: 0;
+  pointer-events: none;
+}
+#splash .mark {
+  width: min(38vw, 170px);
+  height: min(38vw, 170px);
+}
+#splash .name {
+  font-family: 'Noto Naskh Arabic', 'Geeza Pro', 'Segoe UI', system-ui, sans-serif;
+  font-size: clamp(30px, 8vw, 52px);
+  font-weight: 700;
+  color: #C9A24A;
+  line-height: 1.2;
+}
+#splash .hint {
+  font-family: system-ui, sans-serif;
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: rgba(201, 201, 201, 0.55);
+}
