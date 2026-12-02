@@ -37,13 +37,26 @@ const SHELL = [
 
 /** Cache name derived from the build's own version.json.
  *
- * Computed at most once per worker instance and remembered in a promise.
+ * Memoized between navigations: the fetch handler clears the memo whenever a
+ * navigation arrives, so every page load re-reads version.json and lands on
+ * the CURRENT build's cache. Without that re-resolution a worker instance
+ * pinned its cache name at first use — and since sw.js itself is identical
+ * between deploys, the browser never replaced the worker, so one stale memo
+ * served old code indefinitely. (That is exactly how "Reload" kept showing
+ * the update banner: it reloaded the stale build the worker was pinning.)
+ *
  * When the network is gone the version fetch fails, and the naive fallback
  * ('dev') produces a DIFFERENT hash — i.e. a different, empty cache — so the
  * app would find nothing to serve and go blank offline. Instead we fall back
- * to whichever cache already exists, which is the build we installed with.
+ * to whichever cache already exists, which is the build we last saw.
  */
 let cacheNamePromise = null;
+
+// The last name we successfully resolved from version.json. Preferred over
+// guessing from caches.keys() when offline: two caches can coexist during an
+// upgrade (the new one is created before the old is purged), and the wrong
+// pick may be an empty one — a blank page instead of the app.
+let lastGoodName = null;
 
 function hash16(text) {
   let h = 2166136261;
@@ -59,10 +72,14 @@ async function cacheName() {
   cacheNamePromise = (async () => {
     try {
       const res = await fetch('./version.json', { cache: 'no-store' });
-      if (res.ok) return CACHE_PREFIX + hash16(await res.text());
+      if (res.ok) {
+        lastGoodName = CACHE_PREFIX + hash16(await res.text());
+        return lastGoodName;
+      }
     } catch (_) {
       /* fall through */
     }
+    if (lastGoodName) return lastGoodName;
     const names = await caches.keys();
     const existing = names.find((n) => n.startsWith(CACHE_PREFIX));
     return existing || CACHE_PREFIX + 'dev';
@@ -115,6 +132,11 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(
     (async () => {
+      // Re-resolve the build identity on every page load (see cacheName):
+      // deploys do not change sw.js, so the worker lives on — and must not
+      // keep serving the cache of whatever build happened to be live when it
+      // first started. Subresource bursts within one page reuse the memo.
+      if (req.mode === 'navigate') cacheNamePromise = null;
       const cache = await caches.open(await cacheName());
       const hit = await cache.match(req) || await cache.match(req.url.replace(/\/?$/, '/'));
       if (hit) return hit;
