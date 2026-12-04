@@ -307,6 +307,12 @@ class _EditableBoxState extends State<EditableBox> {
   late final TextEditingController _c;
   bool _init = false;
 
+  /// Writes are chained so rapid keystrokes can never reach storage out of
+  /// order, and counted so a store notification from an earlier keystroke
+  /// cannot reset the controller to the store's still-stale value.
+  Future<void> _writes = Future.value();
+  int _inFlight = 0;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -314,11 +320,14 @@ class _EditableBoxState extends State<EditableBox> {
     if (!_init) {
       _c = TextEditingController(text: text);
       _init = true;
+    } else if (_inFlight > 0) {
+      // Our own writes are still landing: the store is behind the controller,
+      // not different from it. Resetting here would roll the field back to an
+      // earlier keystroke every time one of those writes completes.
     } else if (_c.text != text) {
       // Something other than this field wrote the store — a backup import or
       // a snapshot restore. Without this the controller keeps showing the
-      // pre-import text forever. No-op while typing, because onChanged has
-      // already written the same value back to the store.
+      // pre-import text forever.
       _c.value = TextEditingValue(
         text: text,
         selection: TextSelection.collapsed(offset: text.length),
@@ -347,7 +356,12 @@ class _EditableBoxState extends State<EditableBox> {
         style: widget.style ?? T.sans(12),
         decoration: const InputDecoration(
             isDense: true, border: InputBorder.none, contentPadding: EdgeInsets.zero),
-        onChanged: (v) => store.setText(widget.storeKey, v),
+        onChanged: (v) {
+          _inFlight++;
+          _writes = _writes
+              .then((_) => store.setText(widget.storeKey, v))
+              .whenComplete(() => _inFlight--);
+        },
       ),
     );
   }
