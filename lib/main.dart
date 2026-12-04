@@ -51,7 +51,7 @@ class _PlannerAppState extends State<PlannerApp> {
         child: AppScope(
           app: _app,
           child: MaterialApp(
-            title: 'يَوْمي',
+            title: 'Yawmi',
             debugShowCheckedModeBanner: false,
             theme: buildTheme(),
             // Single choke point for the width-based type scale: every T.*
