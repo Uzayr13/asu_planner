@@ -9,9 +9,9 @@
   align-items: center;
   justify-content: center;
   gap: 22px;
-  /* Matches the icon's own navy ground so the mark blends into the
-     background rather than sitting on a visible square. */
-  background: #12223F;
+  /* Matches the icon's own navy ground (#111F41) so the mark blends into
+     the background rather than sitting on a visible square. */
+  background: #111F41;
   transition: opacity 0.45s ease;
 }
 #splash.gone {
