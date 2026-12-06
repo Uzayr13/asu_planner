@@ -109,7 +109,9 @@ class _PlannerScreenState extends State<PlannerScreen>
     // cannot have (security audit, finding 1).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      StoreScope.of(context).onWriteError = (_) {
+      // read, not of: this only *wires a callback*. Listening here would make
+      // every keystroke anywhere rebuild the whole screen (chrome + page).
+      StoreScope.read(context).onWriteError = (_) {
         if (!mounted) return;
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()

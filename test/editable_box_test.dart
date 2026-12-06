@@ -32,7 +32,9 @@ class _HoldingPrefs implements SharedPreferences {
     if (name.contains('setString') || name.contains('setBool')) {
       final write = _PendingWrite(args[0] as String, args[1] as Object);
       issued.add(write);
-      if (auto) {
+      // Flag writes land immediately: they are how the tests trigger a store
+      // notification mid-typing, and only text writes are held.
+      if (auto || name.contains('setBool')) {
         cache[write.key] = write.value;
         write.completer.complete(true);
       }
@@ -50,6 +52,7 @@ class _HoldingPrefs implements SharedPreferences {
       final v = cache[args[0]];
       return v is bool ? v : null;
     }
+    if (name.endsWith('"get")')) return cache[args[0]];
     return null;
   }
 
@@ -58,6 +61,29 @@ class _HoldingPrefs implements SharedPreferences {
     final write = issued[index];
     cache[write.key] = write.value;
     write.completer.complete(true);
+  }
+}
+
+/// Text writes fail the way a full disk does; flag writes still work, so a
+/// notification can still arrive and expose any rollback.
+class _TextWritesFailPrefs implements SharedPreferences {
+  final cache = <String, Object>{};
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    final name = invocation.memberName.toString();
+    final args = invocation.positionalArguments;
+    if (name.contains('setString')) throw StateError('storage full');
+    if (name.contains('setBool')) {
+      cache[args[0] as String] = args[1] as Object;
+      return Future<bool>.value(true);
+    }
+    if (name.contains('remove')) {
+      cache.remove(args[0] as String);
+      return Future<bool>.value(true);
+    }
+    if (name.endsWith('"get")')) return cache[args[0]];
+    return null;
   }
 }
 
@@ -99,19 +125,23 @@ void main() {
         reason: 'the second keystroke must wait for the first to land — '
             'unserialized writes can reach storage out of order');
 
-    // First write lands. Its notification must NOT reset the field to 'a':
-    // the store is behind the controller, not different from it.
+    // First write lands. A notification arriving now must NOT reset the
+    // field to 'a': that store value is one of ours (the second write is
+    // still in flight), not an external change.
     prefs.land(0);
     await tester.pump();
     expect(store.text('day:2027-01-01'), 'a');
+    await store.setFlag('other:flag', true); // notifies all listeners
+    await tester.pump();
     expect(find.text('ab'), findsOneWidget,
-        reason: 'a completed write must never roll the field back to an '
-            'earlier keystroke');
+        reason: 'a mid-write notification must never roll the field back to '
+            'an earlier keystroke');
     expect(find.text('a'), findsNothing);
 
-    // The chained second write now goes out — in order.
+    // The chained second write now goes out — in order. (The third entry is
+    // the test's own flag write.)
     await tester.pump();
-    expect(prefs.issued, hasLength(2));
+    expect(prefs.issued, hasLength(3));
     expect(prefs.issued[1].value, 'ab');
     prefs.land(1);
     await tester.pumpAndSettle();
@@ -139,7 +169,29 @@ void main() {
 
     expect(find.text('imported'), findsOneWidget,
         reason: 'the stale-reset guard must not block imports — it only '
-            'ignores the store while our own writes are in flight');
+            'ignores store values this field itself wrote');
     expect(find.text('typed'), findsNothing);
+  });
+
+  testWidgets('a failed write never rolls the typing back', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final store = Store.withPrefs(_TextWritesFailPrefs());
+    await pumpBox(tester, store);
+
+    await tester.enterText(find.byType(TextField), 'important words');
+    await tester.pumpAndSettle();
+    expect(store.text('day:2027-01-01'), '',
+        reason: 'the write failed — storage is full');
+
+    // The banner is up, but a notification from a surviving write (flags
+    // still land on a full disk) must not wipe what the user typed.
+    await store.setFlag('other:flag', true);
+    await tester.pumpAndSettle();
+    expect(find.text('important words'), findsOneWidget,
+        reason: 'a stale store value left by a failed write is still one of '
+            'ours — it must never clobber the controller');
   });
 }

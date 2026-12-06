@@ -26,7 +26,7 @@ class GettingStarted {
   ///
   /// Must be called with a context that has both [StoreScope] and a Navigator.
   static Future<bool> maybeShow(BuildContext context) async {
-    final store = StoreScope.of(context);
+    final store = StoreScope.read(context);
     if (store.flag(kGettingStartedSeenKey)) return false;
     return show(context);
   }
@@ -51,11 +51,16 @@ class _GuideState extends State<_Guide> {
   int _card = 0;
 
   Future<void> _finish(bool openSettings) async {
-    final store = StoreScope.of(context);
+    final store = StoreScope.read(context);
     // Record before dismissing: if the write failed we would rather show the
     // guide again than silently lose it (the welcome-notice convention).
     await store.setFlag(kGettingStartedSeenKey, true);
     if (!mounted) return;
+    // Route guard on top of `mounted`: the State stays mounted through the
+    // exit animation, so a double-tap or barrier tap racing this await must
+    // not pop the route *below* the guide — a closed settings sheet, or a
+    // blank first-run screen.
+    if (ModalRoute.of(context)?.isCurrent != true) return;
     Navigator.of(context).pop(openSettings);
   }
 

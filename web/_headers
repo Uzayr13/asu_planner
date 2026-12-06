@@ -3,7 +3,7 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
-  Strict-Transport-Security: max-age=2592000
+  Strict-Transport-Security: max-age=31536000
   #
   # style-src keeps 'unsafe-inline' deliberately: the Flutter engine positions
   # its hidden text-editing element with inline styles, and without the token

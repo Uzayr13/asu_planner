@@ -14,9 +14,16 @@ const String kWindowsZipUrl = '$kRepoUrl/releases/latest/download/windows.zip';
 ///
 /// The messenger is captured before the await: `launchUrl` hands control to
 /// the browser, and the calling context may not be mounted when it returns.
+/// `launchUrl` can also *throw* (a device with no browser handler) — that is
+/// the same failure with the same message, not an unhandled async error.
 Future<void> openExternalLink(BuildContext context, String url) async {
   final messenger = ScaffoldMessenger.of(context);
-  final ok = await launchUrl(Uri.parse(url), webOnlyWindowName: '_blank');
+  bool ok = false;
+  try {
+    ok = await launchUrl(Uri.parse(url), webOnlyWindowName: '_blank');
+  } catch (_) {
+    ok = false;
+  }
   if (!context.mounted) return;
   if (!ok) {
     messenger

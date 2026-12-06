@@ -74,6 +74,12 @@ class StoreScope extends InheritedNotifier<Store> {
       : super(notifier: store);
   static Store of(BuildContext c) =>
       c.dependOnInheritedWidgetOfExactType<StoreScope>()!.notifier!;
+
+  /// Like [of], but does **not** register a dependency. For call sites that
+  /// only write to the store (or read it once) — registering those would make
+  /// every keystroke rebuild their whole subtree.
+  static Store read(BuildContext c) =>
+      c.getInheritedWidgetOfExactType<StoreScope>()!.notifier!;
 }
 
 /// Subtle "there is more below" affordance for a vertically scrollable child.
@@ -411,10 +417,12 @@ class _EditableBoxState extends State<EditableBox> {
   bool _init = false;
 
   /// Writes are chained so rapid keystrokes can never reach storage out of
-  /// order, and counted so a store notification from an earlier keystroke
-  /// cannot reset the controller to the store's still-stale value.
+  /// order. The last value that **reached** storage from this field decides
+  /// what is external: a store value equal to it is one of ours (the write is
+  /// still in flight, or it failed and left the store behind) and must never
+  /// roll the controller back — anything else is an import or restore and wins.
   Future<void> _writes = Future.value();
-  int _inFlight = 0;
+  String _lastSaved = '';
 
   @override
   void didChangeDependencies() {
@@ -422,15 +430,12 @@ class _EditableBoxState extends State<EditableBox> {
     final text = StoreScope.of(context).text(widget.storeKey);
     if (!_init) {
       _c = TextEditingController(text: text);
+      _lastSaved = text;
       _init = true;
-    } else if (_inFlight > 0) {
-      // Our own writes are still landing: the store is behind the controller,
-      // not different from it. Resetting here would roll the field back to an
-      // earlier keystroke every time one of those writes completes.
-    } else if (_c.text != text) {
-      // Something other than this field wrote the store — a backup import or
-      // a snapshot restore. Without this the controller keeps showing the
-      // pre-import text forever.
+    } else if (_c.text != text && text != _lastSaved) {
+      // Something other than this field moved the store past what this field
+      // last wrote — a backup import or a snapshot restore. Without this the
+      // controller keeps showing the pre-import text forever.
       _c.value = TextEditingValue(
         text: text,
         selection: TextSelection.collapsed(offset: text.length),
@@ -462,10 +467,9 @@ class _EditableBoxState extends State<EditableBox> {
             border: InputBorder.none,
             contentPadding: EdgeInsets.zero),
         onChanged: (v) {
-          _inFlight++;
-          _writes = _writes
-              .then((_) => store.setText(widget.storeKey, v))
-              .whenComplete(() => _inFlight--);
+          _writes = _writes.then((_) async {
+            if (await store.setText(widget.storeKey, v)) _lastSaved = v;
+          });
         },
       ),
     );

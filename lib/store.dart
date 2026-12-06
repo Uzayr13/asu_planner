@@ -46,10 +46,29 @@ class Store extends ChangeNotifier {
     onWriteError?.call(error);
   }
 
-  String text(String key) => _p.getString(key) ?? '';
-  bool flag(String key) => _p.getBool(key) ?? false;
+  /// Type-defensive reads: a value of the wrong type under a key (hand-edited
+  /// storage, or an old bug) must read as empty, never throw a TypeError on
+  /// every rebuild of the page that shows it.
+  String text(String key) {
+    final v = _p.get(key);
+    return v is String ? v : '';
+  }
 
-  Future<void> setText(String key, String v) async {
+  bool flag(String key) {
+    final v = _p.get(key);
+    return v is bool ? v : false;
+  }
+
+  /// Write [v] to [key]. Returns true when the value reached storage.
+  ///
+  /// The write never throws at the call site: a failure is reported through
+  /// [onWriteError] instead. Deliberately does **not** [notifyListeners] —
+  /// no two mounted widgets ever show the same text key (audited across the
+  /// pages), the typing surfaces track their own in-flight text, and external
+  /// refreshes arrive through [applyAll], which does notify. Keeping typing
+  /// silent is what keeps a keystroke from rebuilding every text field on the
+  /// page.
+  Future<bool> setText(String key, String v) async {
     try {
       if (v.isEmpty) {
         await _p.remove(key);
@@ -58,9 +77,9 @@ class Store extends ChangeNotifier {
       }
     } catch (e) {
       _reportWriteError(e);
-      return;
+      return false;
     }
-    notifyListeners();
+    return true;
   }
 
   Future<void> setFlag(String key, bool v) async {
@@ -107,11 +126,15 @@ class Store extends ChangeNotifier {
   ///
   /// With [exact], keys not present in [values] are deleted, so the result
   /// matches [values] exactly. Without it the write merges: keys the map does
-  /// not mention are left alone.
+  /// not mention are left alone. The removal pass runs only when every write
+  /// succeeded — on a near-full disk the writes fail while removals would
+  /// succeed, and cleaning up there would destroy the data without replacing
+  /// it. Returns whether everything landed.
   ///
   /// Values that are neither `String` nor `bool` are ignored, not cast —
   /// a hand-edited backup must not crash the app.
-  Future<void> applyAll(Map<String, Object> values, {bool exact = false}) async {
+  Future<bool> applyAll(Map<String, Object> values, {bool exact = false}) async {
+    var allOk = true;
     for (final entry in values.entries) {
       final v = entry.value;
       try {
@@ -128,22 +151,28 @@ class Store extends ChangeNotifier {
         // Keep going: on a full disk the rest fail too, but stopping the
         // merge mid-way is worse than a partial one — the pre-import
         // snapshot is the undo either way.
+        allOk = false;
         _reportWriteError(e);
       }
     }
-    if (exact) {
+    if (exact && allOk) {
       for (final key in _p.getKeys().toList()) {
         if (key.startsWith(kBackupKeyPrefix)) continue;
+        // UI state (dismissed notices, collapsed bands) is not note data —
+        // a restore must not silently re-show the first-run guide.
+        if (key.startsWith(kUiKeyPrefix)) continue;
         if (!values.containsKey(key)) {
           try {
             await _p.remove(key);
           } catch (e) {
+            allOk = false;
             _reportWriteError(e);
           }
         }
       }
     }
     notifyListeners();
+    return allOk;
   }
 
   // ---- pre-import snapshot -------------------------------------------------
@@ -153,8 +182,8 @@ class Store extends ChangeNotifier {
 
   /// When the current snapshot was taken, or null if there is none.
   DateTime? snapshotCreatedAt() {
-    final json = _p.getString(kBackupSnapshotKey);
-    if (json == null) return null;
+    final json = _p.get(kBackupSnapshotKey);
+    if (json is! String) return null;
     try {
       return decodeBackup(json).createdAt;
     } catch (_) {
@@ -180,14 +209,17 @@ class Store extends ChangeNotifier {
   /// Restore the notes to exactly what the snapshot holds, and make the state
   /// being replaced the new snapshot — so tapping restore again undoes it.
   ///
-  /// Returns false when there is no snapshot or it cannot be read.
+  /// Returns false when there is no snapshot, it cannot be read, or the
+  /// restore did not fully land. The snapshot is only swapped when the
+  /// restore succeeded: claiming success while half the writes failed would
+  /// both lie to the user and destroy the one undo they had.
   Future<bool> restoreSnapshot() async {
-    final json = _p.getString(kBackupSnapshotKey);
-    if (json == null) return false;
+    final json = _p.get(kBackupSnapshotKey);
+    if (json is! String) return false;
     try {
       final snapshot = decodeBackup(json);
       final current = encodeBackup(dump());
-      await applyAll(snapshot.notes, exact: true);
+      if (!await applyAll(snapshot.notes, exact: true)) return false;
       await _p.setString(kBackupSnapshotKey, current);
       notifyListeners();
       return true;

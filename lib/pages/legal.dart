@@ -170,7 +170,7 @@ class _LicencesDialog extends StatelessWidget {
             'Software',
             [
               'Flutter, flutter_localizations, shared_preferences, intl, '
-                  'google_fonts, url_launcher, http, crypto - BSD-3-Clause '
+                  'google_fonts, url_launcher, http - BSD-3-Clause '
                   '(Copyright The Flutter Authors and The Dart project authors).',
               'audioplayers, file_picker - MIT.',
               'Material icons and the CanvasKit renderer ship with Flutter '

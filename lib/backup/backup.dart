@@ -162,6 +162,23 @@ Backup decodeBackup(String json) {
           'Key "${entry.key}" is reserved for app state and cannot be imported.');
     }
     final v = entry.value;
+    // Typed keys carry their type: the store reads flags and text through
+    // different accessors, so a flag under a note key (a hand-edited file)
+    // used to make every read of that note throw. Reject the mismatch here,
+    // at the trust boundary, rather than on somebody's Day page. Keys the
+    // app does not know are left alone — only the typed prefixes are policed.
+    const flagPrefixes = ['dvf:', 'prio:', 'habit:'];
+    const textPrefixes = ['day:', 'dv:', 'wk:', 'note:', 'word:'];
+    final isFlagKey = flagPrefixes.any(entry.key.startsWith);
+    final isTextKey = textPrefixes.any(entry.key.startsWith);
+    if (isFlagKey && v is! bool) {
+      throw BackupFormatException(
+          'Key "${entry.key}" is a checkbox and needs true or false.');
+    }
+    if (isTextKey && v is! String) {
+      throw BackupFormatException(
+          'Key "${entry.key}" is a note and needs text.');
+    }
     if (v is String) {
       // Empty means "no note" — see the class doc. Never emit, never apply.
       if (v.isNotEmpty) notes[entry.key] = v;

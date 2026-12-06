@@ -90,6 +90,24 @@ void main() {
               e is BackupFormatException && e.message.contains('reserved'))));
     });
 
+    test('rejects a flag value under a note key', () {
+      // A bool under note:1:0 would make every read of that note throw later —
+      // the mismatch must die at the trust boundary, not on somebody's Day page.
+      expect(
+          () => decodeBackup(
+              '{"formatVersion": 1, "notes": {"note:1:0": true}}'),
+          throwsA(predicate((e) =>
+              e is BackupFormatException && e.message.contains('note'))));
+    });
+
+    test('rejects text under a checkbox key', () {
+      expect(
+          () => decodeBackup('{"formatVersion": 1, "notes": '
+              '{"habit:2027-01-01:0": "x"}}'),
+          throwsA(predicate((e) =>
+              e is BackupFormatException && e.message.contains('checkbox'))));
+    });
+
     test('rejects a file larger than the cap before parsing it', () {
       final huge = '{"formatVersion": 1, "notes": {"k": "${'x' * kBackupMaxChars}"}}';
       expect(() => decodeBackup(huge), throwsA(isA<BackupFormatException>()),

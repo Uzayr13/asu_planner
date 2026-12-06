@@ -41,7 +41,10 @@ class _DayViewState extends State<DayView> {
 
   @override
   Widget build(BuildContext context) {
-    final store = StoreScope.of(context);
+    // read, not of: this view only writes to the store (its panel's own
+    // setState drives the display) — listening would rebuild the whole page
+    // on every keystroke anywhere.
+    final store = StoreScope.read(context);
     return Column(children: [
       Expanded(
         child: Listener(
@@ -84,7 +87,13 @@ class _DayViewState extends State<DayView> {
             final key = _activeKey!;
             _drafts[key] = v;
             setState(() => _draft = v);
-            _writes = _writes.then((_) => store.setText(key, v));
+            // Trailing refresh: setText no longer notifies, so once the write
+            // lands a rebuild must re-read the cell — closing the panel with a
+            // write in flight would otherwise leave the cell showing the stale
+            // store value with nothing to correct it.
+            _writes = _writes.then((_) => store.setText(key, v)).whenComplete(() {
+              if (mounted) setState(() {});
+            });
           },
           onDone: _close,
         ),
