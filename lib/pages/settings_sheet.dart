@@ -1,14 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../backup/backup.dart';
 import '../backup/backup_io.dart';
 import '../layout/layout.dart';
+import '../links.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../version.dart';
 import '../widgets/common.dart';
+import 'getting_started.dart';
 import 'legal.dart';
 
 /// Settings sheet: backup export, restore, the pre-import snapshot, getting
@@ -48,152 +49,164 @@ class SettingsSheet extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: kContentMaxWidth),
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.4,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(l.gapL, l.gapS, l.gapL, l.gapXl),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Grabber
-                Center(
-                  child: Container(
-                    width: 36, height: 4,
-                    margin: EdgeInsets.only(bottom: l.gapM),
-                    decoration: BoxDecoration(
-                      color: C.line,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: Text('Settings',
-                          style: T.sans(18, w: FontWeight.w700)),
-                    ),
-                    // Align puts the Arabic back on the right edge — without
-                    // it the Flexible slot starts mid-row and the text floats
-                    // in the middle (the same fix SectionHeader needed).
-                    Flexible(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: Text('الإعدادات',
-                            textDirection: TextDirection.rtl,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: T.ar(15)),
+          child: ScrollMore(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(l.gapL, l.gapS, l.gapL, l.gapXl),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Grabber
+                  Center(
+                    child: Container(
+                      width: 36,
+                      height: 4,
+                      margin: EdgeInsets.only(bottom: l.gapM),
+                      decoration: BoxDecoration(
+                        color: C.line,
+                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                  ],
-                ),
-                SizedBox(height: l.gapXs),
-                Text('${notes.length} saved fields · عدد الحقول المحفوظة',
-                    style: T.sans(11.5, color: C.navy.withValues(alpha: .7))),
-                SizedBox(height: l.gapM),
-                const Divider(height: 1, color: C.line),
-                _ActionRow(
-                  icon: Icons.save_alt_rounded,
-                  en: 'Export my notes',
-                  ar: 'نسخة احتياطية',
-                  onTap: () => _export(context, store),
-                ),
-                _ActionRow(
-                  icon: Icons.file_open_rounded,
-                  en: 'Import from a file',
-                  ar: 'استيراد نسخة',
-                  onTap: () => _import(context, store),
-                ),
-                const Divider(height: 1, color: C.line),
-                SizedBox(height: l.gapM),
-                Text('Pre-import snapshot · النقطة قبل الاستيراد',
-                    style: T.sans(11, color: C.navy.withValues(alpha: .65))),
-                SizedBox(height: l.gapXs),
-                Text(
-                  snapshotAt == null
-                      ? 'No snapshot yet · لا توجد نقطة بعد'
-                      : 'Saved ${_stamp(snapshotAt)} · محفوظة',
-                  style: T.sans(11, color: C.navy.withValues(alpha: .65)),
-                ),
-                SizedBox(height: l.gapS),
-                _ActionButton(
-                  label: 'Restore snapshot',
-                  labelAr: 'استعادة',
-                  enabled: snapshotAt != null,
-                  onTap: () => _restore(context, store),
-                ),
-                SizedBox(height: l.gapM),
-                const Divider(height: 1, color: C.line),
-                SizedBox(height: l.gapM),
-                Text('Get the app · تحميل التطبيق',
-                    style: T.sans(11, color: C.navy.withValues(alpha: .65))),
-                SizedBox(height: l.gapXs),
-                _ActionRow(
-                  icon: Icons.android_rounded,
-                  en: 'Android app (APK)',
-                  ar: 'تطبيق أندرويد',
-                  onTap: () => _open(context, _androidUrl),
-                ),
-                _ActionRow(
-                  icon: Icons.laptop_windows_rounded,
-                  en: 'Windows app (zip)',
-                  ar: 'تطبيق ويندوز',
-                  onTap: () => _open(context, _windowsUrl),
-                ),
-                _ActionRow(
-                  icon: Icons.add_to_home_screen_rounded,
-                  en: 'Add to Home Screen',
-                  ar: 'إضافة إلى الشاشة الرئيسية',
-                  onTap: () => _homeScreenHelp(context),
-                ),
-                SizedBox(height: l.gapS),
-                Text(
-                  'iOS and macOS use this web app — there is no separate install. '
-                  'The links open the latest build on GitHub Releases.',
-                  style: T.sans(11, color: C.navy.withValues(alpha: .65)),
-                ),
-                SizedBox(height: l.gapXs),
-                Text(
-                  'تستخدم iOS وmacOS هذا التطبيق عبر المتصفح. الروابط تفتح أحدث إصدار.',
-                  textDirection: TextDirection.rtl,
-                  style: T.ar(11, color: C.navy.withValues(alpha: .65)),
-                ),
-                SizedBox(height: l.gapM),
-                const Divider(height: 1, color: C.line),
-                SizedBox(height: l.gapM),
-                Text(
-                  'Importing merges the backup into this device; the backup wins on conflicts. '
-                  'A snapshot of current notes is kept so a bad import can be undone. '
-                  'Export before importing to keep a permanent copy.',
-                  style: T.sans(11, color: C.navy.withValues(alpha: .65)),
-                ),
-                SizedBox(height: l.gapXs),
-                Text(
-                  'تتم دمج النسخة مع بيانات الجهاز وتُعتمد النسخة عند التعارض، '
-                  'مع حفظ نقطة استعادة تلقائياً.',
-                  textDirection: TextDirection.rtl,
-                  style: T.ar(11, color: C.navy.withValues(alpha: .65)),
-                ),
-                SizedBox(height: l.gapM),
-                const Divider(height: 1, color: C.line),
-                _ActionRow(
-                  icon: Icons.privacy_tip_rounded,
-                  en: 'Privacy & terms',
-                  ar: 'الخصوصية والشروط',
-                  onTap: () => LegalNotice.showPrivacyTerms(context),
-                ),
-                _ActionRow(
-                  icon: Icons.gavel_rounded,
-                  en: 'Open-source licences',
-                  ar: 'التراخيص',
-                  onTap: () => LegalNotice.showLicences(context),
-                ),
-                SizedBox(height: l.gapS),
-                Center(
-                  child: Text('Version $kAppVersion',
-                      style: T.sans(11, color: C.navy.withValues(alpha: .6))),
-                ),
-              ],
+                  ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Text('Settings',
+                            style: T.sans(18, w: FontWeight.w700)),
+                      ),
+                      // Align puts the Arabic back on the right edge — without
+                      // it the Flexible slot starts mid-row and the text floats
+                      // in the middle (the same fix SectionHeader needed).
+                      Flexible(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Text('الإعدادات',
+                              textDirection: TextDirection.rtl,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: T.ar(15)),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: l.gapXs),
+                  Text('${notes.length} saved fields · عدد الحقول المحفوظة',
+                      style: T.sans(11.5, color: C.navy.withValues(alpha: .7))),
+                  SizedBox(height: l.gapM),
+                  const Divider(height: 1, color: C.line),
+                  _ActionRow(
+                    icon: Icons.save_alt_rounded,
+                    en: 'Export my notes',
+                    ar: 'نسخة احتياطية',
+                    onTap: () => _export(context, store),
+                  ),
+                  _ActionRow(
+                    icon: Icons.file_open_rounded,
+                    en: 'Import from a file',
+                    ar: 'استيراد نسخة',
+                    onTap: () => _import(context, store),
+                  ),
+                  const Divider(height: 1, color: C.line),
+                  SizedBox(height: l.gapM),
+                  Text('Pre-import snapshot · النقطة قبل الاستيراد',
+                      style: T.sans(11, color: C.navy.withValues(alpha: .65))),
+                  SizedBox(height: l.gapXs),
+                  Text(
+                    snapshotAt == null
+                        ? 'No snapshot yet · لا توجد نقطة بعد'
+                        : 'Saved ${_stamp(snapshotAt)} · محفوظة',
+                    style: T.sans(11, color: C.navy.withValues(alpha: .65)),
+                  ),
+                  SizedBox(height: l.gapS),
+                  _ActionButton(
+                    label: 'Restore snapshot',
+                    labelAr: 'استعادة',
+                    enabled: snapshotAt != null,
+                    onTap: () => _restore(context, store),
+                  ),
+                  SizedBox(height: l.gapM),
+                  const Divider(height: 1, color: C.line),
+                  SizedBox(height: l.gapM),
+                  Text('Get the app · تحميل التطبيق',
+                      style: T.sans(11, color: C.navy.withValues(alpha: .65))),
+                  SizedBox(height: l.gapXs),
+                  _ActionRow(
+                    icon: Icons.explore_rounded,
+                    en: 'Getting started',
+                    ar: 'دليل البدء',
+                    // Deliberately ignoring the guide's "Open Settings" result:
+                    // the sheet is already open beneath the dialog, which is
+                    // exactly where that intent wants to land.
+                    onTap: () => GettingStarted.show(context),
+                  ),
+                  _ActionRow(
+                    icon: Icons.android_rounded,
+                    en: 'Android app (APK)',
+                    ar: 'تطبيق أندرويد',
+                    onTap: () => openExternalLink(context, kAndroidApkUrl),
+                  ),
+                  _ActionRow(
+                    icon: Icons.laptop_windows_rounded,
+                    en: 'Windows app (zip)',
+                    ar: 'تطبيق ويندوز',
+                    onTap: () => openExternalLink(context, kWindowsZipUrl),
+                  ),
+                  _ActionRow(
+                    icon: Icons.add_to_home_screen_rounded,
+                    en: 'Add to Home Screen',
+                    ar: 'إضافة إلى الشاشة الرئيسية',
+                    onTap: () => _homeScreenHelp(context),
+                  ),
+                  SizedBox(height: l.gapS),
+                  Text(
+                    'iOS and macOS use this web app — there is no separate install. '
+                    'The links open the latest build on GitHub Releases.',
+                    style: T.sans(11, color: C.navy.withValues(alpha: .65)),
+                  ),
+                  SizedBox(height: l.gapXs),
+                  Text(
+                    'تستخدم iOS وmacOS هذا التطبيق عبر المتصفح. الروابط تفتح أحدث إصدار.',
+                    textDirection: TextDirection.rtl,
+                    style: T.ar(11, color: C.navy.withValues(alpha: .65)),
+                  ),
+                  SizedBox(height: l.gapM),
+                  const Divider(height: 1, color: C.line),
+                  SizedBox(height: l.gapM),
+                  Text(
+                    'Importing merges the backup into this device; the backup wins on conflicts. '
+                    'A snapshot of current notes is kept so a bad import can be undone. '
+                    'Export before importing to keep a permanent copy.',
+                    style: T.sans(11, color: C.navy.withValues(alpha: .65)),
+                  ),
+                  SizedBox(height: l.gapXs),
+                  Text(
+                    'تتم دمج النسخة مع بيانات الجهاز وتُعتمد النسخة عند التعارض، '
+                    'مع حفظ نقطة استعادة تلقائياً.',
+                    textDirection: TextDirection.rtl,
+                    style: T.ar(11, color: C.navy.withValues(alpha: .65)),
+                  ),
+                  SizedBox(height: l.gapM),
+                  const Divider(height: 1, color: C.line),
+                  _ActionRow(
+                    icon: Icons.privacy_tip_rounded,
+                    en: 'Privacy & terms',
+                    ar: 'الخصوصية والشروط',
+                    onTap: () => LegalNotice.showPrivacyTerms(context),
+                  ),
+                  _ActionRow(
+                    icon: Icons.gavel_rounded,
+                    en: 'Open-source licences',
+                    ar: 'التراخيص',
+                    onTap: () => LegalNotice.showLicences(context),
+                  ),
+                  SizedBox(height: l.gapS),
+                  Center(
+                    child: Text('Version $kAppVersion',
+                        style: T.sans(11, color: C.navy.withValues(alpha: .6))),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -254,7 +267,8 @@ class SettingsSheet extends StatelessWidget {
 
     await store.applyAll(mergeNotes(store.dump(), incoming.notes));
     if (!context.mounted) return;
-    _report(context, BackupIoStatus.ok, ok: 'Backup imported · تم استيراد النسخة');
+    _report(context, BackupIoStatus.ok,
+        ok: 'Backup imported · تم استيراد النسخة');
   }
 
   static Future<void> _restore(BuildContext context, Store store) async {
@@ -274,30 +288,10 @@ class SettingsSheet extends StatelessWidget {
 
   // ---- get the app ----------------------------------------------------------
 
-  // `releases/latest/download/<asset>` always resolves to the newest release,
-  // so these links never rot as long as the CI release job keeps publishing.
-  static const _repo = 'https://github.com/Uzayr13/asu_planner';
-  static const _androidUrl = '$_repo/releases/latest/download/app-release.apk';
-  static const _windowsUrl = '$_repo/releases/latest/download/windows.zip';
-
-  static Future<void> _open(BuildContext context, String url) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final ok = await launchUrl(Uri.parse(url), webOnlyWindowName: '_blank');
-    if (!context.mounted) return;
-    if (!ok) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(
-          content: Text('Could not open the link · تعذر فتح الرابط'),
-          duration: Duration(seconds: 2),
-        ));
-    }
-  }
-
   /// iOS never prompts for install, so the gesture has to be explained.
   static void _homeScreenHelp(BuildContext context) {
-    final isApple =
-        defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.macOS;
+    final isApple = defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.macOS;
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -398,7 +392,8 @@ class _ActionRow extends StatelessWidget {
           Icon(icon, size: 22, color: C.gold),
           SizedBox(width: l.gapM),
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(en,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -442,8 +437,8 @@ class _ActionButton extends StatelessWidget {
           ),
           child: Text(
             '$label · $labelAr',
-            style: T.sans(12,
-                color: enabled ? C.gold : dim, w: FontWeight.w700),
+            style:
+                T.sans(12, color: enabled ? C.gold : dim, w: FontWeight.w700),
           ),
         ),
       ),

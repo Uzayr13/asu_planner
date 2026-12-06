@@ -12,7 +12,7 @@ import 'package:asu_planner/widgets/common.dart';
 void main() {
   setUp(() {
     GoogleFonts.config.allowRuntimeFetching = false;
-    SharedPreferences.setMockInitialValues({'ui:noticeSeen': true});
+    SharedPreferences.setMockInitialValues({'ui:gettingStartedSeen': true});
   });
 
   testWidgets('four pages are reachable and old keys are untouched',

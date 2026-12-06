@@ -14,7 +14,7 @@ import 'package:asu_planner/widgets/common.dart';
 void main() {
   setUp(() {
     GoogleFonts.config.allowRuntimeFetching = false;
-    SharedPreferences.setMockInitialValues({'ui:noticeSeen': true});
+    SharedPreferences.setMockInitialValues({'ui:gettingStartedSeen': true});
   });
 
   testWidgets('الإعدادات hugs the right edge of the sheet', (tester) async {
@@ -37,5 +37,24 @@ void main() {
         reason: 'the Arabic title must sit on the right edge; it floats '
             'mid-row without an Align (got ${ar.right}, want ≥ ${content.right - 4})');
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the Getting started row forces the guide open', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final store = await Store.open();
+    await tester.pumpWidget(StoreScope(
+      store: store,
+      child: const MaterialApp(home: Scaffold(body: SettingsSheet())),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Getting started'));
+    await tester.pumpAndSettle();
+
+    // The flag is already set (setUp) — the row must show the guide anyway.
+    expect(find.text('Get Yawmi on your device'), findsOneWidget);
   });
 }

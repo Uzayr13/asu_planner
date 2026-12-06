@@ -9,7 +9,7 @@ import 'pages/notes_page.dart';
 import 'pages/settings_sheet.dart';
 import 'pages/update_banner.dart';
 import 'pages/week_page.dart';
-import 'pages/welcome_notice.dart';
+import 'pages/getting_started.dart';
 import 'pages/words_page.dart';
 import 'pages/year_page.dart';
 import 'store.dart';
@@ -56,7 +56,8 @@ class _PlannerAppState extends State<PlannerApp> {
             theme: buildTheme(),
             // Single choke point for the width-based type scale: every T.*
             // style scales without its call site knowing about layout.
-            builder: (context, child) => TypeScale(child: child ?? const SizedBox.shrink()),
+            builder: (context, child) =>
+                TypeScale(child: child ?? const SizedBox.shrink()),
             // UI chrome is LTR; Arabic strings set their own RTL direction.
             locale: const Locale('en'),
             supportedLocales: const [Locale('en'), Locale('ar')],
@@ -226,11 +227,14 @@ class _NoticeGateState extends State<_NoticeGate> {
     _fired = true;
     // showDialog pushes a route: never during build (didUpdateWidget runs in
     // the build phase) — wait for the frame, as the original post-frame
-    // trigger did. If the widget is gone by then, drop it: the notice's own
-    // `ui:noticeSeen` flag was never written, so it shows again next launch.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    // trigger did. If the widget is gone by then, drop it: the guide's own
+    // `ui:gettingStartedSeen` flag was never written, so it shows again next
+    // launch. The guide resolves true for "Open Settings" — this gate is the
+    // caller that acts on it.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      WelcomeNotice.maybeShow(context);
+      final openSettings = await GettingStarted.maybeShow(context);
+      if (openSettings && mounted) await SettingsSheet.open(context);
     });
   }
 
@@ -242,8 +246,9 @@ class _Scroll extends StatelessWidget {
   const _Scroll({required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) =>
-      ColoredBox(color: C.paper, child: SingleChildScrollView(child: child));
+  Widget build(BuildContext context) => ColoredBox(
+      color: C.paper,
+      child: ScrollMore(child: SingleChildScrollView(child: child)));
 }
 
 /// Bottom bar: Year · Month · Week · Day · Notes · Words
@@ -285,23 +290,33 @@ class _ViewBar extends StatelessWidget {
                       // racing font-metric settling it trips Flutter's
                       // debugSize assert. Remounting gives each colour a
                       // fresh layout, which is what real devices want too.
-                      child: Column(key: ValueKey(app.view), mainAxisSize: MainAxisSize.min, children: [
-                        Icon(icon,
-                            size: 22, color: app.view == mode ? C.goldBright : Colors.white54),
-                        const SizedBox(height: 2),
-                        Text(en,
-                            style: T.sans(10,
-                                color: app.view == mode ? C.goldBright : Colors.white70,
-                                w: FontWeight.w700)),
-                        // Six tabs share the bar; on the narrowest band the
-                        // Arabic sub-label would clip, so drop it rather than
-                        // cut it. The English label still identifies the tab.
-                        if (L.of(context).band != WidthBand.xs)
-                          Text(ar,
-                              textDirection: TextDirection.rtl,
-                              style: T.ar(9.5,
-                                  color: app.view == mode ? C.goldBright : Colors.white54)),
-                      ]),
+                      child: Column(
+                          key: ValueKey(app.view),
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(icon,
+                                size: 22,
+                                color: app.view == mode
+                                    ? C.goldBright
+                                    : Colors.white54),
+                            const SizedBox(height: 2),
+                            Text(en,
+                                style: T.sans(10,
+                                    color: app.view == mode
+                                        ? C.goldBright
+                                        : Colors.white70,
+                                    w: FontWeight.w700)),
+                            // Six tabs share the bar; on the narrowest band the
+                            // Arabic sub-label would clip, so drop it rather than
+                            // cut it. The English label still identifies the tab.
+                            if (L.of(context).band != WidthBand.xs)
+                              Text(ar,
+                                  textDirection: TextDirection.rtl,
+                                  style: T.ar(9.5,
+                                      color: app.view == mode
+                                          ? C.goldBright
+                                          : Colors.white54)),
+                          ]),
                     ),
                   ),
                 ),
@@ -320,8 +335,8 @@ class _ViewBar extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: MediaQuery.withClampedTextScaling(
                       maxScaleFactor: 1.4,
-                      child:
-                          const Icon(Icons.settings_rounded, size: 22, color: Colors.white54),
+                      child: const Icon(Icons.settings_rounded,
+                          size: 22, color: Colors.white54),
                     ),
                   ),
                 ),

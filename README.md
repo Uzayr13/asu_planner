@@ -114,7 +114,10 @@ deprecated and would register Flutter's stub over ours).
 
 **On iOS and macOS — Add to Home Screen.** Share → Add to Home Screen. This is
 not optional: Safari deletes website data after seven days in a normal tab, and
-only a home-screen install is exempt. The app says this once on first visit.
+only a home-screen install is exempt. A two-card **Getting started** guide
+covers this on first visit (re-openable from Settings → Getting started):
+card 1 — the right version per platform; card 2 — how Export/Import keeps
+your notes safe.
 
 **On Android** the browser offers Install, or Settings has the APK.
 **On Windows** Settings has the zip, or just use the web build.
@@ -191,6 +194,7 @@ lib/
   main.dart               app shell, cover, bottom view bar (Year/Month/Week/Day/Notes/Words)
   theme.dart              colours + fonts (Playfair / Lato / Amiri / Noto Naskh)
   store.dart              shared_preferences autosave (all user text + toggles)
+  links.dart              the project's external links + openExternalLink
   layout/layout.dart      the one authority for breakpoints, spacing and row heights
   backup/backup.dart      pure-Dart JSON encode / decode / merge for notes
   backup/backup_io.dart   the thin file-picker edge
@@ -199,8 +203,8 @@ lib/
   audio/word_audio.dart   "Hear now" playback (looks for recordings in assets/audio/words)
   widgets/holiday_widgets.dart  holiday list card + day labels
   data/calendar_math.dart Monday-first grid, 57 planner weeks (Dec 2026 - Dec 2027)
-  widgets/common.dart     tabs, footer, headers, EditableBox, WordCard
-  pages/                  cover, year, month, week, day, notes, words, settings, welcome notice
+  widgets/common.dart     tabs, footer, headers, EditableBox, WordCard, ScrollMore (the subtle more-below hint)
+  pages/                  cover, year, month, week, day, notes, words, settings, getting-started guide
 
 web/
   sw.js                   offline-first service worker

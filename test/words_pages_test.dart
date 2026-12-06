@@ -15,7 +15,7 @@ import 'package:asu_planner/widgets/common.dart';
 void main() {
   setUp(() {
     GoogleFonts.config.allowRuntimeFetching = false;
-    SharedPreferences.setMockInitialValues({'ui:noticeSeen': true});
+    SharedPreferences.setMockInitialValues({'ui:gettingStartedSeen': true});
   });
 
   // Column 0 cells are keyed InkWells (Arabic keyboard targets); the rest

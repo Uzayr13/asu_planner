@@ -18,7 +18,7 @@ import 'package:asu_planner/widgets/common.dart';
 void main() {
   setUp(() {
     GoogleFonts.config.allowRuntimeFetching = false;
-    SharedPreferences.setMockInitialValues({'ui:noticeSeen': true});
+    SharedPreferences.setMockInitialValues({'ui:gettingStartedSeen': true});
   });
 
   Future<AppState> pumpWeek(WidgetTester tester,

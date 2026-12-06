@@ -63,8 +63,10 @@ class AppState extends ChangeNotifier {
 }
 
 class AppScope extends InheritedNotifier<AppState> {
-  const AppScope({super.key, required AppState app, required super.child}) : super(notifier: app);
-  static AppState of(BuildContext c) => c.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
+  const AppScope({super.key, required AppState app, required super.child})
+      : super(notifier: app);
+  static AppState of(BuildContext c) =>
+      c.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
 }
 
 class StoreScope extends InheritedNotifier<Store> {
@@ -72,6 +74,91 @@ class StoreScope extends InheritedNotifier<Store> {
       : super(notifier: store);
   static Store of(BuildContext c) =>
       c.dependOnInheritedWidgetOfExactType<StoreScope>()!.notifier!;
+}
+
+/// Subtle "there is more below" affordance for a vertically scrollable child.
+///
+/// A soft paper fade with a small gold chevron sits over the bottom edge of
+/// the viewport while content extends past it — deliberately quiet: nothing
+/// that covers the text, and the hint is gone the moment the scroll reaches
+/// the bottom (and never shown at all when the content fits, so short pages
+/// look untouched). Wrap the scrollable itself — usually a
+/// `SingleChildScrollView`.
+class ScrollMore extends StatefulWidget {
+  const ScrollMore({super.key, required this.child});
+  final Widget child;
+
+  @override
+  State<ScrollMore> createState() => _ScrollMoreState();
+}
+
+class _ScrollMoreState extends State<ScrollMore> {
+  bool _more = false;
+
+  // Both notification kinds matter: ScrollMetricsNotification fires on the
+  // first layout (so the hint shows without the user having to scroll first),
+  // ScrollNotification on every scroll movement.
+  void _sync(ScrollMetrics metrics) {
+    final more = metrics.extentAfter > 24;
+    if (more != _more && mounted) setState(() => _more = more);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<Notification>(
+      onNotification: (n) {
+        if (n is ScrollMetricsNotification) _sync(n.metrics);
+        if (n is ScrollNotification) _sync(n.metrics);
+        return false;
+      },
+      child: Stack(children: [
+        widget.child,
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: IgnorePointer(
+            // The fade keeps hint and content from meeting at a hard edge;
+            // it is invisible whenever the hint is not wanted.
+            child: AnimatedOpacity(
+              key: const ValueKey('scroll-hint'),
+              opacity: _more ? 1 : 0,
+              duration: const Duration(milliseconds: 250),
+              child: const _ScrollHint(),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _ScrollHint extends StatelessWidget {
+  const _ScrollHint();
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 26,
+        child: Stack(children: [
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0x00E8E4D6), C.paper],
+              ),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 1),
+              child: Icon(Icons.keyboard_arrow_down,
+                  size: 20, color: C.gold.withValues(alpha: .55)),
+            ),
+          ),
+        ]),
+      );
 }
 
 /// One planner page: month tabs on top, content, footer.
@@ -131,7 +218,8 @@ class MonthTabs extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: active == m ? C.navy : C.tab,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(8)),
                 ),
                 // Thirteen chips share one row: at 320pt or large text scale
                 // the label would clip, so shrink it to the chip instead.
@@ -145,7 +233,9 @@ class MonthTabs extends StatelessWidget {
                         ? 'DEC'
                         : monthsEn[m - 1].substring(0, 3).toUpperCase(),
                     style: T.sans(8.5,
-                        color: active == m ? Colors.white : C.navy.withValues(alpha: .65),
+                        color: active == m
+                            ? Colors.white
+                            : C.navy.withValues(alpha: .65),
                         w: FontWeight.w700),
                   ),
                 ),
@@ -166,7 +256,8 @@ class PageFooter extends StatelessWidget {
       textDirection: TextDirection.ltr,
       child: Container(
         padding: const EdgeInsets.only(top: 10),
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
+        decoration:
+            const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
         child: Row(children: [
           Expanded(
             child: Text('Swipe to turn the page',
@@ -216,7 +307,8 @@ class SectionHeader extends StatelessWidget {
       child: Column(children: [
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               // FittedBox: at 1.5x+ text scale a long weekday ("Wednesday")
               // at 36pt is wider than the column and overflowed it. Scale the
               // title to fit rather than clip it.
@@ -230,7 +322,8 @@ class SectionHeader extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(subEn,
-                    style: T.sans(12, color: C.gold, w: FontWeight.w700, spacing: 3)),
+                    style: T.sans(12,
+                        color: C.gold, w: FontWeight.w700, spacing: 3)),
               ),
             ]),
           ),
@@ -239,21 +332,27 @@ class SectionHeader extends StatelessWidget {
           Flexible(
             child: Align(
               alignment: Alignment.centerRight,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(titleAr,
-                      textDirection: TextDirection.rtl, style: T.arDisplay(size * .95)),
-                ),
-                if (subAr != null) ...[
-                  // Arabic glyphs fill their line boxes edge to edge, so the
-                  // date line hugged the title with no visible air. Explicit
-                  // space matches the breathing room the English column gets
-                  // from its fonts' internal leading.
-                  const SizedBox(height: 6),
-                  Text(subAr!, textDirection: TextDirection.rtl, style: T.ar(12, color: C.gold)),
-                ],
-              ]),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(titleAr,
+                          textDirection: TextDirection.rtl,
+                          style: T.arDisplay(size * .95)),
+                    ),
+                    if (subAr != null) ...[
+                      // Arabic glyphs fill their line boxes edge to edge, so the
+                      // date line hugged the title with no visible air. Explicit
+                      // space matches the breathing room the English column gets
+                      // from its fonts' internal leading.
+                      const SizedBox(height: 6),
+                      Text(subAr!,
+                          textDirection: TextDirection.rtl,
+                          style: T.ar(12, color: C.gold)),
+                    ],
+                  ]),
             ),
           ),
         ]),
@@ -272,7 +371,11 @@ class DottedRule extends StatelessWidget {
         return Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: List.generate(
-              n, (_) => Container(width: 5, height: 5, color: C.goldBright.withValues(alpha: .85))),
+              n,
+              (_) => Container(
+                  width: 5,
+                  height: 5,
+                  color: C.goldBright.withValues(alpha: .85))),
         );
       });
 }
@@ -355,7 +458,9 @@ class _EditableBoxState extends State<EditableBox> {
         textDirection: widget.textDirection,
         style: widget.style ?? T.sans(12),
         decoration: const InputDecoration(
-            isDense: true, border: InputBorder.none, contentPadding: EdgeInsets.zero),
+            isDense: true,
+            border: InputBorder.none,
+            contentPadding: EdgeInsets.zero),
         onChanged: (v) {
           _inFlight++;
           _writes = _writes
@@ -383,7 +488,8 @@ class WordCard extends StatelessWidget {
     final pad = compact ? 14.0 : 24.0;
     return Container(
       padding: EdgeInsets.all(pad),
-      decoration: BoxDecoration(color: C.navy, borderRadius: BorderRadius.circular(16)),
+      decoration:
+          BoxDecoration(color: C.navy, borderRadius: BorderRadius.circular(16)),
       child: Directionality(
         textDirection: TextDirection.ltr,
         child: Row(children: [
@@ -392,25 +498,36 @@ class WordCard extends StatelessWidget {
           // the Week view.
           Expanded(
             flex: 3,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               // The range, not "word of the month": two words share every month
               // from 2027, so the range is what tells you which one is showing.
               Text(w?.rangeLabel ?? 'ARABIC WORD · الكلمة العربية',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: T.sans(compact ? 9 : 10,
-                      color: C.goldBright, w: FontWeight.w700, spacing: compact ? 1 : 2)),
+                      color: C.goldBright,
+                      w: FontWeight.w700,
+                      spacing: compact ? 1 : 2)),
               const SizedBox(height: 6),
               if (w == null)
-                Text('Coming soon', style: T.serif(compact ? 14 : 22, color: Colors.white54))
+                Text('Coming soon',
+                    style: T.serif(compact ? 14 : 22, color: Colors.white54))
               else ...[
-                Text(w.en, style: T.serif(compact ? 14 : 30, color: Colors.white)),
-                Text(w.translit, style: T.sans(compact ? 10 : 12, color: Colors.white60)),
+                Text(w.en,
+                    style: T.serif(compact ? 14 : 30, color: Colors.white)),
+                Text(w.translit,
+                    style: T.sans(compact ? 10 : 12, color: Colors.white60)),
                 if (!compact) ...[
                   const SizedBox(height: 6),
                   Text.rich(TextSpan(children: [
-                    TextSpan(text: 'French: ', style: T.sans(12, color: Colors.white70)),
-                    TextSpan(text: w.fr, style: T.sans(12, color: Colors.white, w: FontWeight.w700)),
+                    TextSpan(
+                        text: 'French: ',
+                        style: T.sans(12, color: Colors.white70)),
+                    TextSpan(
+                        text: w.fr,
+                        style: T.sans(12,
+                            color: Colors.white, w: FontWeight.w700)),
                   ])),
                   const SizedBox(height: 6),
                   Text(w.noteEn, style: T.sans(11, color: Colors.white54)),
@@ -436,7 +553,8 @@ class WordCard extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     child: Text(w.ar,
                         textDirection: TextDirection.rtl,
-                        style: T.arDisplay(compact ? 34 : 64, color: C.goldBright)),
+                        style: T.arDisplay(compact ? 34 : 64,
+                            color: C.goldBright)),
                   ),
                 ),
               ),
@@ -479,7 +597,8 @@ class HearButton extends StatelessWidget {
         return GestureDetector(
           onTap: () => _tap(context),
           child: Container(
-            padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14, vertical: compact ? 5 : 8),
+            padding: EdgeInsets.symmetric(
+                horizontal: compact ? 10 : 14, vertical: compact ? 5 : 8),
             decoration: BoxDecoration(
               color: on ? C.goldBright : Colors.transparent,
               border: Border.all(color: C.goldBright, width: 1.3),
@@ -501,7 +620,9 @@ class HearButton extends StatelessWidget {
                   const SizedBox(width: 6),
                   Text('استمع',
                       textDirection: TextDirection.rtl,
-                      style: T.ar(12, color: on ? C.navy : C.goldBright, w: FontWeight.w700)),
+                      style: T.ar(12,
+                          color: on ? C.navy : C.goldBright,
+                          w: FontWeight.w700)),
                 ],
               ]),
             ),
@@ -634,7 +755,9 @@ class _PagedViewState extends State<PagedView> {
       onPageChanged: (i) => widget.onPage(app, i),
       itemBuilder: (_, i) => ColoredBox(
         color: C.paper,
-        child: SingleChildScrollView(child: widget.builder(i)),
+        child: ScrollMore(
+          child: SingleChildScrollView(child: widget.builder(i)),
+        ),
       ),
     );
   }

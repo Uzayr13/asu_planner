@@ -58,7 +58,8 @@ class WordsPage extends StatelessWidget {
             child: Column(children: [
               Container(
                 color: C.navy,
-                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+                padding:
+                    const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
                 child: Row(children: [
                   for (var i = 0; i < 4; i++)
                     Expanded(
@@ -71,10 +72,15 @@ class WordsPage extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         child: Text(headers[i],
                             textAlign: TextAlign.center,
-                            textDirection: i == 0 ? TextDirection.rtl : TextDirection.ltr,
+                            textDirection:
+                                i == 0 ? TextDirection.rtl : TextDirection.ltr,
                             style: i == 0
-                                ? T.ar(13, color: Colors.white70, w: FontWeight.w700)
-                                : T.sans(12, color: Colors.white70, w: FontWeight.w700, spacing: .5)),
+                                ? T.ar(13,
+                                    color: Colors.white70, w: FontWeight.w700)
+                                : T.sans(12,
+                                    color: Colors.white70,
+                                    w: FontWeight.w700,
+                                    spacing: .5)),
                       ),
                     ),
                 ]),
@@ -85,22 +91,27 @@ class WordsPage extends StatelessWidget {
                 ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 52),
                   child: IntrinsicHeight(
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      for (var c = 0; c < 4; c++)
-                        Expanded(
-                          child: Container(
-                            decoration: BoxDecoration(border: Border.all(color: C.line, width: .5)),
-                            child: c == 0
-                                ? _wordCell(context, 'word:${page * rows + r}:$c')
-                                : EditableBox(
-                                    storeKey: 'word:${page * rows + r}:$c',
-                                    maxLines: 2,
-                                    style: T.sans(11),
-                                    padding: const EdgeInsets.all(8),
-                                  ),
-                          ),
-                        ),
-                    ]),
+                    child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var c = 0; c < 4; c++)
+                            Expanded(
+                              child: Container(
+                                decoration: BoxDecoration(
+                                    border:
+                                        Border.all(color: C.line, width: .5)),
+                                child: c == 0
+                                    ? _wordCell(
+                                        context, 'word:${page * rows + r}:$c')
+                                    : EditableBox(
+                                        storeKey: 'word:${page * rows + r}:$c',
+                                        maxLines: 2,
+                                        style: T.sans(11),
+                                        padding: const EdgeInsets.all(8),
+                                      ),
+                              ),
+                            ),
+                        ]),
                   ),
                 ),
             ]),
@@ -179,22 +190,24 @@ class _WordsViewState extends State<WordsView> {
             onPageChanged: (_) => _close(),
             itemBuilder: (_, i) => ColoredBox(
               color: C.paper,
-              child: SingleChildScrollView(
-                child: WordsPage(
-                  page: i,
-                  activeKey: _activeKey,
-                  activeText: _draft,
-                  onWordTap: (key, text, cellContext) {
-                    setState(() {
-                      _activeKey = key;
-                      _draft = _drafts[key] ?? text;
-                    });
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (cellContext.mounted) {
-                        Scrollable.ensureVisible(cellContext);
-                      }
-                    });
-                  },
+              child: ScrollMore(
+                child: SingleChildScrollView(
+                  child: WordsPage(
+                    page: i,
+                    activeKey: _activeKey,
+                    activeText: _draft,
+                    onWordTap: (key, text, cellContext) {
+                      setState(() {
+                        _activeKey = key;
+                        _draft = _drafts[key] ?? text;
+                      });
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (cellContext.mounted) {
+                          Scrollable.ensureVisible(cellContext);
+                        }
+                      });
+                    },
+                  ),
                 ),
               ),
             ),

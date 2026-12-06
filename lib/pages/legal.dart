@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../layout/layout.dart';
 import '../theme.dart';
+import '../widgets/common.dart';
 
 /// The privacy & terms notice and the open-source licences list.
 ///
@@ -17,7 +18,8 @@ class LegalNotice {
   const LegalNotice._();
 
   /// The privacy and terms of use notice.
-  static Future<void> showPrivacyTerms(BuildContext context) => showDialog<void>(
+  static Future<void> showPrivacyTerms(BuildContext context) =>
+      showDialog<void>(
         context: context,
         builder: (_) => const _PrivacyTermsDialog(),
       );
@@ -32,7 +34,8 @@ class LegalNotice {
 /// Shared dialog shell: paper background, 1.4 text clamp, scrollable content
 /// capped at 70% of the screen height so long text never overflows.
 class _LegalDialog extends StatelessWidget {
-  const _LegalDialog({required this.title, required this.sections, required this.footer});
+  const _LegalDialog(
+      {required this.title, required this.sections, required this.footer});
 
   final String title;
 
@@ -50,27 +53,32 @@ class _LegalDialog extends StatelessWidget {
       content: MediaQuery.withClampedTextScaling(
         maxScaleFactor: 1.4,
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: 420, maxHeight: l.screenHeight * .7),
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final (heading, paragraphs) in sections) ...[
-                  Text(heading, style: T.sans(14.5, w: FontWeight.w700)),
-                  SizedBox(height: l.gapXs),
-                  for (final p in paragraphs)
-                    Padding(
-                      padding: EdgeInsets.only(bottom: l.gapS),
-                      child: Text(p,
-                          style: T.sans(12.5, color: C.navy.withValues(alpha: .85))),
-                    ),
-                  SizedBox(height: l.gapXs),
+          constraints:
+              BoxConstraints(maxWidth: 420, maxHeight: l.screenHeight * .7),
+          child: ScrollMore(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final (heading, paragraphs) in sections) ...[
+                    Text(heading, style: T.sans(14.5, w: FontWeight.w700)),
+                    SizedBox(height: l.gapXs),
+                    for (final p in paragraphs)
+                      Padding(
+                        padding: EdgeInsets.only(bottom: l.gapS),
+                        child: Text(p,
+                            style: T.sans(12.5,
+                                color: C.navy.withValues(alpha: .85))),
+                      ),
+                    SizedBox(height: l.gapXs),
+                  ],
+                  if (footer != null)
+                    Text(footer!,
+                        style:
+                            T.sans(11.5, color: C.navy.withValues(alpha: .65))),
                 ],
-                if (footer != null)
-                  Text(footer!,
-                      style: T.sans(11.5, color: C.navy.withValues(alpha: .65))),
-              ],
+              ),
             ),
           ),
         ),
