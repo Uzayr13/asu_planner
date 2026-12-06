@@ -302,6 +302,13 @@ devices. If you re-import an old file later, it overwrites whatever you changed
 since. The habit that avoids surprises: export just before you switch, import
 just after.
 
+## Support
+
+Problems go to the contact address in Settings → Privacy & terms, or GitHub
+Issues for defects (version + repro steps — never paste note content). Fixes and
+known issues live in [`docs/SUPPORT_PLAYBOOK.md`](docs/SUPPORT_PLAYBOOK.md) —
+every feature ships a playbook entry alongside its code.
+
 ## Known gaps / next steps
 
 - **No automatic sync.** Notes are local; moving devices means export then
