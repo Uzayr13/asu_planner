@@ -114,6 +114,9 @@ class _PrivacyTermsDialog extends StatelessWidget {
               'The website that delivers the app may keep standard server logs '
                   '(such as IP address and time of visit) for security and '
                   'operation. We do not use these logs to identify you.',
+              'Our host (Cloudflare) may use a security cookie and a '
+                  'verification page to block bots and attacks. It is not '
+                  'used to track you.',
               'Your notes stay on your device until you delete them, clear '
                   'your browser data or uninstall the app. Exported backups '
                   'are not encrypted: keep them somewhere safe and share them '

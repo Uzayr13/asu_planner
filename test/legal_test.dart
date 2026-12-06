@@ -41,9 +41,11 @@ void main() {
     expect(find.text('Privacy & terms'), findsOneWidget);
     expect(find.text('Privacy'), findsOneWidget);
     expect(find.text('Terms of use'), findsOneWidget);
-    // The three lines that must never drift: the update-check disclosure,
-    // the unencrypted-backup warning, and the contact address.
+    // The lines that must never drift: the update-check disclosure, the
+    // host's bot-protection disclosure, the unencrypted-backup warning, and
+    // the contact address.
     expect(find.textContaining('checks GitHub for updates'), findsOneWidget);
+    expect(find.textContaining('security cookie'), findsOneWidget);
     expect(find.textContaining('not encrypted'), findsOneWidget);
     expect(find.textContaining('uzayr1309@gmail.com'), findsOneWidget);
     expect(find.textContaining('as is'), findsOneWidget);
