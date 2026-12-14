@@ -159,3 +159,4 @@ add one) in the fix's commit.
 | Date | What | Tag |
 |------|------|-----|
 | 2026-12-06 | Playbook created (scaled support system) | — |
+| 2026-12-14 | Arabic keyboard uses the standard layout; settings sheet got a close button | v1.0.1 |

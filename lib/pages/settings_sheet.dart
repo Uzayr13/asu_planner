@@ -56,18 +56,38 @@ class SettingsSheet extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Grabber
-                  Center(
-                    child: Container(
-                      width: 36,
-                      height: 4,
-                      margin: EdgeInsets.only(bottom: l.gapM),
-                      decoration: BoxDecoration(
-                        color: C.line,
-                        borderRadius: BorderRadius.circular(2),
+                  // Grabber plus the way out: the sheet is tall enough to fill
+                  // a phone screen, so without an explicit close a user who
+                  // opens Settings just to look has no way to leave — there
+                  // is no barrier to tap and dragging the content scrolls it.
+                  SizedBox(
+                    height: 30,
+                    child: Stack(children: [
+                      Center(
+                        child: Container(
+                          width: 36,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: C.line,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
                       ),
-                    ),
+                      Align(
+                        alignment: Alignment.topRight,
+                        child: IconButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: const Icon(Icons.close, size: 20),
+                          tooltip: 'Close · إغلاق',
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints:
+                              const BoxConstraints.tightFor(width: 32, height: 32),
+                        ),
+                      ),
+                    ]),
                   ),
+                  SizedBox(height: l.gapM),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [

@@ -22,13 +22,18 @@ class ArabicKeyboard extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final VoidCallback onDone;
 
-  static const letters = [
-    'ا', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ',
-    'د', 'ذ', 'ر', 'ز', 'س', 'ش', 'ص',
-    'ض', 'ط', 'ظ', 'ع', 'غ', 'ف', 'ق',
-    'ك', 'ل', 'م', 'ن', 'ه', 'و', 'ي',
+  /// The standard Arabic keyboard layout (iOS/Android order) — the committee's
+  /// request: keys sit where phone typists' fingers expect them. Rows are
+  /// listed in visual order; the RTL Directionality renders row[0] rightmost.
+  static const rows = [
+    ['ض', 'ص', 'ث', 'ق', 'ف', 'غ', 'ع', 'ه', 'خ', 'ح', 'ج', 'د'],
+    ['ش', 'س', 'ي', 'ب', 'ل', 'ا', 'ت', 'ن', 'م', 'ك', 'ط'],
+    ['ئ', 'ء', 'ؤ', 'ر', 'لا', 'ى', 'ة', 'و', 'ز', 'ظ'],
   ];
-  static const variants = ['ة', 'ى', 'أ', 'إ', 'آ', 'ؤ', 'ئ', 'لا', 'ء'];
+
+  /// Alef-hamza forms: on a phone these live under long-press on ا; the panel
+  /// gives them a dedicated row instead.
+  static const variants = ['أ', 'إ', 'آ'];
 
   /// Harakat insert bare (the mark attaches to the letter before it); they
   /// display on a dotted circle so they are visible on their own.
@@ -74,8 +79,7 @@ class ArabicKeyboard extends StatelessWidget {
             border: Border(top: BorderSide(color: C.line, width: 1.5)),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            for (var i = 0; i < letters.length; i += 7)
-              row([for (final k in letters.sublist(i, i + 7)) letter(k)]),
+            for (final r in rows) row([for (final k in r) letter(k)]),
             row([for (final k in variants) letter(k)]),
             row([
               for (final (display, insert) in harakat)

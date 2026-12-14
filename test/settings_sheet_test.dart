@@ -57,4 +57,34 @@ void main() {
     // The flag is already set (setUp) — the row must show the guide anyway.
     expect(find.text('Get Yawmi on your device'), findsOneWidget);
   });
+
+  testWidgets('the sheet can be closed', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final store = await Store.open();
+    await tester.pumpWidget(StoreScope(
+      store: store,
+      child: MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => SettingsSheet.open(context),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
+
+    // The sheet is tall enough to hide the barrier — the close button is
+    // the only reliable way out (reported: "we can't exit the page").
+    await tester.tap(find.byTooltip('Close · إغلاق'));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsNothing);
+  });
 }
