@@ -136,6 +136,8 @@ class _PrivacyTermsDialog extends StatelessWidget {
                   'regularly. On iPhone, iPad and Mac, add the app to your '
                   'Home Screen, or Safari may delete your data after seven '
                   'days without use.',
+              'If you report a problem on GitHub, your report is public - '
+                  'never include your notes or a backup in it.',
               'The content (word list, design, audio recordings, ASU name and '
                   'logo) belongs to the Arabic Speaking Union or its licensors. '
                   'It is for personal use only and may not be redistributed or '

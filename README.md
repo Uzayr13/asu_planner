@@ -1,4 +1,4 @@
-# يَوْمي
+# Yawmi
 Bilingual Arabic/English digital planner 2027 for the Arabic Speaking Union — Mauritius.
 
 ## Supported platforms

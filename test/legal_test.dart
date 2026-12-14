@@ -50,6 +50,8 @@ void main() {
     expect(find.textContaining('uzayr1309@gmail.com'), findsOneWidget);
     expect(find.textContaining('as is'), findsOneWidget);
     expect(find.textContaining('provisional (moon sighting)'), findsOneWidget);
+    expect(find.textContaining('your report is public'), findsOneWidget,
+        reason: 'users must be warned that GitHub reports are public');
   });
 
   testWidgets('licences dialog lists the fonts and the software', (tester) async {
